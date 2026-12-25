@@ -20,3 +20,6 @@ ignore/
 
 # macOS Finder
 .DS_Store
+
+# 正式考卷考完之前不進 git（含 PDF）
+1218/
