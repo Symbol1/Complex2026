@@ -1,0 +1,1368 @@
+% !TEX encoding = UTF-8 Unicode
+% !TEX program = xelatex
+\documentclass[a4paper]{article}
+
+\usepackage[margin=2cm, top=1.5cm, bottom=2.5cm]{geometry}
+
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+    \def\CC{\mathbb C}
+    \def\RR{\mathbb R}
+    \def\ZZ{\mathbb Z}
+    \def\Log{\operatorname{Log}}
+    \def\Arg{\operatorname{Arg}}
+    \def\Re{\operatorname{Re}}
+    \def\Im{\operatorname{Im}}
+    \def\Res{\operatorname{Res}}
+
+\usepackage{xeCJK}
+    \IfFontExistsTF{Noto Serif CJK TC}
+    {\setCJKmainfont{Noto Serif CJK TC}\setCJKsansfont{Noto Sans CJK TC}}
+    {\setCJKmainfont{Noto Serif TC}\setCJKsansfont{Noto Sans TC}}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+    \usetikzlibrary{arrows.meta, decorations.markings, hobby}
+    % 取自 Okabe–Ito 色盲友善色票
+    \definecolor{brickred}{HTML}{C0362C}
+    \definecolor{oceanblue}{HTML}{0072B2}
+    % 每個題號先結束上一題的 \mock（見下面），題目卷上只有標了 \mock 的題目是藍色
+    \def\problemlabel#1{\endmock
+        \tikz[baseline=(n.base)]\node(n)[circle, fill=black, text=white,
+        minimum size=1em, inner sep=1pt]{#1};}
+    % 圍道上的方向箭頭，放在路徑中點
+    \tikzset{mid arrow/.style={postaction={decorate}, decoration={markings,
+        mark=at position 0.5 with {\arrow{Stealth[length=2.2mm]}}}}}
+
+\newcount\problemcount
+\def\answersheet{}
+\def\Problem#1{%
+    \global\advance\problemcount by 1
+    \xdef\answersheet{\unexpanded\expandafter{\answersheet}%
+        \noexpand\answeritem{\the\problemcount}{\unexpanded{#1}}}%
+    \problemlabel{\the\problemcount}%
+}
+\def\answeritem#1#2{\problemlabel{#1}~#2 }
+% 答案卷上強制換行，讓作圖題的點線複本照題目卷的分法分行
+\def\answerpar{\xdef\answersheet{\unexpanded\expandafter{\answersheet}\noexpand\par}}
+% 答案卷上強制換頁
+\def\answerpage{\xdef\answersheet{\unexpanded\expandafter{\answersheet}\noexpand\newpage}}
+
+\def\problem#1{\Problem{\makebox[#1em]{}}}
+% 用一個不可跨頁的空白保留整段書寫高度，第一行從題號旁開始。
+\newcommand{\answerlines}[1]{%
+    \rule[-\dimexpr#1\baselineskip-\baselineskip\relax]{0pt}{\dimexpr#1\baselineskip-\baselineskip\relax}}
+% 是非題前把題號進位到 10 的倍數，進位後的值存在 \tfbase，題目說明用它寫「第 $\tfbase + j$ 題」
+% \tfbase 要是全域的：\nextten 常在上一題的 \mock group 裡面
+\def\nextten{\pgfmathtruncatemacro\tfbase{ceil(\the\problemcount/10)*10}\global\let\tfbase\tfbase
+    \global\problemcount=\tfbase\relax}
+% streamline 題組的五張圖，#1 是圖下標的學號位數；箭頭畫的是 #1 為偶數時的速度方向。
+% 帶箭頭的曲線不加 smooth：decorations.markings 套在 smooth 的 plot 上會 Dimension too large，所以改用夠多的 samples
+\tikzset{arrowat/.style={postaction={decorate}, decoration={markings,
+    mark=at position #1 with {\arrow{Stealth[length=1.6mm]}}}}}
+\def\streamframe{\draw[gray] (-2, -2) rectangle (2, 2); \clip (-2, -2) rectangle (2, 2);}
+\def\streamlabel#1{\node[below] at (0, -2) {$#1$};}
+% 1/z：streamlines 是在 0 與實軸相切的圓，上半平面的圓順時針、下半平面的逆時針，實軸上往左
+\def\streamdipole#1{\tikz[x=0.6cm, y=0.6cm, baseline=(current bounding box.center)]{
+    \begin{scope}\streamframe
+    \foreach \r in {0.4, 0.8, 1.6} {
+        \draw[arrowat=0.25] (0, 2*\r) arc[start angle=90, end angle=-270, radius=\r];
+        \draw[arrowat=0.25] (0, -2*\r) arc[start angle=-90, end angle=270, radius=\r];}
+    \draw[arrowat=0.5] (2, 0) -- (0, 0);
+    \draw[arrowat=0.5] (0, 0) -- (-2, 0);
+    \end{scope}\streamlabel{#1}}}
+% z^2：streamlines 是 xy = 常數，沿虛軸流進、沿實軸流出；x = ae^v, y = ae^{-v}
+\def\streamcorner#1{\tikz[x=0.6cm, y=0.6cm, baseline=(current bounding box.center)]{
+    \begin{scope}\streamframe
+    \foreach \a/\u in {0.55/1.39, 0.95/0.84, 1.35/0.48} {
+        \draw[arrowat=0.5, variable=\v, domain=-\u:\u, samples=60] plot ({\a*exp(\v)}, {\a*exp(-\v)});
+        \draw[arrowat=0.5, variable=\v, domain=-\u:\u, samples=60] plot ({-\a*exp(\v)}, {\a*exp(-\v)});
+        \draw[arrowat=0.5, variable=\v, domain=-\u:\u, samples=60] plot ({-\a*exp(\v)}, {-\a*exp(-\v)});
+        \draw[arrowat=0.5, variable=\v, domain=-\u:\u, samples=60] plot ({\a*exp(\v)}, {-\a*exp(-\v)});}
+    \draw[arrowat=0.5] (0, 0) -- (2, 0);
+    \draw[arrowat=0.5] (0, 0) -- (-2, 0);
+    \draw[arrowat=0.5] (0, 2) -- (0, 0);
+    \draw[arrowat=0.5] (0, -2) -- (0, 0);
+    \end{scope}\streamlabel{#1}}}
+% -i Log z：逆時針的同心圓
+\def\streamvortex#1{\tikz[x=0.6cm, y=0.6cm, baseline=(current bounding box.center)]{
+    \begin{scope}\streamframe
+    \foreach \r in {0.45, 0.9, 1.35, 1.8}
+        \draw[arrowat=0.25] (\r, 0) arc[start angle=0, end angle=360, radius=\r];
+    \fill (0, 0) circle[radius=1pt];
+    \end{scope}\streamlabel{#1}}}
+% (1 + i) Log z：streamlines 是 ln r + theta = 常數，順時針往外轉；參數 s 增加時 theta = 2.5 - 3.6s 遞減
+\def\streamspiral#1{\tikz[x=0.6cm, y=0.6cm, baseline=(current bounding box.center)]{
+    \begin{scope}\streamframe
+    \foreach \a in {0, 60, ..., 300}
+        \draw[rotate=\a, arrowat=0.7, variable=\s, domain=0:1, samples=100]
+            plot ({exp(-(2.5 - 3.6*\s))*cos(deg(2.5 - 3.6*\s))}, {exp(-(2.5 - 3.6*\s))*sin(deg(2.5 - 3.6*\s))});
+    \fill (0, 0) circle[radius=1pt];
+    \end{scope}\streamlabel{#1}}}
+% z + Log z（Rankine half-body）：streamlines 是 y + theta = c，以 theta 為參數 x = y cot(theta)；
+% |c| < pi 在 body 裡（theta 從 c 到 0），c = +-pi 是分界線（細線），|c| > pi 在外面（theta 從 +-pi 到 0）；駐點在 -1。
+% 這張圖畫 [-3, 3] 的正方形，比例縮成 0.4cm，外框才和其他四張一樣大
+\def\streamhalfbody#1{\tikz[x=0.4cm, y=0.4cm, baseline=(current bounding box.center)]{
+    \begin{scope}
+    \draw[gray] (-3, -3) rectangle (3, 3); \clip (-3, -3) rectangle (3, 3);
+    \foreach \c in {0.9, 1.8, 2.6, -0.9, -1.8, -2.6}
+        \draw[arrowat=0.35, variable=\s, domain=0.02:0.97, samples=80]
+            plot ({\c*\s*cos(deg(\c*(1 - \s)))/sin(deg(\c*(1 - \s)))}, {\c*\s});
+    \foreach \c in {3.14159, -3.14159}
+        \draw[variable=\s, domain=0.005:0.97, samples=100]
+            plot ({\c*\s*cos(deg(\c*(1 - \s)))/sin(deg(\c*(1 - \s)))}, {\c*\s});
+    \foreach \d in {0.8, 1.8} {
+        \draw[arrowat=0.5, variable=\s, domain=0.01:0.99, samples=100]
+            plot ({(\d + 3.14159*\s)*cos(deg(3.14159*(1 - \s)))/sin(deg(3.14159*(1 - \s)))}, {\d + 3.14159*\s});
+        \draw[arrowat=0.5, variable=\s, domain=0.01:0.99, samples=100]
+            plot ({(\d + 3.14159*\s)*cos(deg(3.14159*(1 - \s)))/sin(deg(3.14159*(1 - \s)))}, {-\d - 3.14159*\s});}
+    \draw[arrowat=0.5] (-3, 0) -- (-1, 0);
+    \draw[arrowat=0.6] (0, 0) -- (-1, 0);
+    \draw[arrowat=0.5] (0, 0) -- (3, 0);
+    \end{scope}\node[below] at (0, -3) {$#1$};}}
+
+% 反射原理那組題目的小方格，從 0 到 3 + 3i；#1 是用粗線畫的鏡子。
+% grid 的 step 預設是 1cm（絕對長度），所以要寫 step=1，格線才會落在整數座標上
+\def\mirrorfig#1{\tikz[x=0.5cm, y=0.5cm, baseline=(current bounding box.center), font=\scriptsize]{
+    \draw[gray!40, step=1] (0, 0) grid (3, 3);
+    \node[below left, inner sep=1pt] at (0, 0) {$0$};
+    \node[below, inner sep=1pt] at (3, 0) {$3$};
+    \node[left, inner sep=1pt] at (0, 3) {$3i$};
+    \draw[very thick, oceanblue] #1;}}
+% 圍道那組題目在答案卷上的底圖，只畫座標軸：極點、圍道、branch cut 都由學生畫
+% 外圍留白，因為答案卷的 \lineskip 是 0，不留白時上下兩列的座標軸會接在一起
+\def\contouraxes{\tikz[x=0.8cm, y=0.8cm, baseline=(current bounding box.center)]{
+    \path (-3, -2.5) rectangle (3, 2.5);
+    \draw[dotted] (-2.5, 0) -- (2.5, 0);
+    \draw[dotted] (0, -2) -- (0, 2);}}
+% 原像那題在答案卷上的底圖：座標軸與 1/2 的刻度，讓學生畫出曲線伸到多遠
+\def\preimageaxes{\tikz[x=3.8cm, y=3.8cm, baseline=(current bounding box.center), font=\scriptsize]{
+    \path (-0.85, -0.8) rectangle (0.85, 0.8);
+    \draw[dotted] (-0.75, 0) -- (0.75, 0);
+    \draw[dotted] (0, -0.75) -- (0, 0.75);
+    \foreach \t in {-0.5, 0.5} {\draw (\t, -0.02) -- (\t, 0.02); \draw (-0.02, \t) -- (0.02, \t);}
+    \node[below] at (0.5, -0.02) {$1/2$};
+    \node[left] at (-0.02, 0.5) {$i/2$};}}
+
+% 方格字那題在答案卷上的底圖：像在 4/z 之下完全落在方框 |Re w| <= 3/16、-3/8 <= Im w <= -1/8 裡的所有單位方格。
+% 方框包住四種平移的方格（|x| <= 13、11 <= y <= 25）的像，角落的值也好看；方格的像在方框裡，等價於方格的四個頂點
+% 在 |z - 16i| <= 16 裡，且整個方格在 |z - 16i/3| < 16/3 與 |z \mp 32/3| < 32/3 外面（由 Python 算出這 522 個方格）。
+% 底圖對虛軸對稱，所以也是同一組方格在 -4/\bar z 之下的像，所有學號用同一張底圖。
+% 每一項是一段連續的格線：x = \m 上 \a <= y <= \b，或 y = \n 上 \a <= x <= \b；\k 是取樣點數，約每 3 mm 一點。
+% 不畫方框：題目說點線都是格線的像；四個角的點已經標出方框。
+\def\inversiongrid{\tikz[x=42cm, y=42cm, baseline=(current bounding box.center)]{
+    \foreach \m/\a/\b/\k in {-15/11/21/14, -14/11/23/17, -13/11/25/19, -12/11/26/21, -11/11/27/23, -10/11/28/25, -9/11/29/27,
+            -8/11/29/28, -7/11/30/30, -6/10/30/35, -5/10/31/37, -4/10/31/38, -3/10/31/40, -2/11/31/35, -1/11/31/36,
+            0/11/31/36, 1/11/31/36, 2/11/31/35, 3/10/31/40, 4/10/31/38, 5/10/31/37, 6/10/30/35, 7/11/30/30,
+            8/11/29/28, 9/11/29/27, 10/11/28/25, 11/11/27/23, 12/11/26/21, 13/11/25/19, 14/11/23/17, 15/11/21/14}
+        \draw[dotted] plot[domain=\a:\b, samples=\k, smooth, variable=\t] ({4*\m/(\m*\m + \t*\t)}, {-4*\t/(\m*\m + \t*\t)});
+    \foreach \n/\a/\b/\k in {10/-6/-3/16, 10/3/6/16, 11/-15/15/102, 12/-15/15/89, 13/-15/15/79, 14/-15/15/70, 15/-15/15/63,
+            16/-15/15/57, 17/-15/15/51, 18/-15/15/47, 19/-15/15/43, 20/-15/15/39, 21/-15/15/36, 22/-14/14/32,
+            23/-14/14/29, 24/-13/13/26, 25/-13/13/24, 26/-12/12/21, 27/-11/11/18, 28/-10/10/16, 29/-9/9/14,
+            30/-7/7/10, 31/-5/5/8}
+        \draw[dotted] plot[domain=\a:\b, samples=\k, smooth, variable=\t] ({4*\t/(\t*\t + \n*\n)}, {-4*\n/(\t*\t + \n*\n)});
+    \foreach \x/\y in {-3/-6, 3/-6, -3/-2, 3/-2}
+        \fill ({\x/16}, {\y/16}) circle[radius=1.5pt];
+    \begin{scope}[font=\scriptsize, inner sep=2pt]
+        \node[below right] at (-3/16, -3/8) {$(-3 - 6i)/16$};
+        \node[below left] at (3/16, -3/8) {$(3 - 6i)/16$};
+        \node[above right] at (-3/16, -1/8) {$(-3 - 2i)/16$};
+        \node[above left] at (3/16, -1/8) {$(3 - 2i)/16$};
+    \end{scope}}}
+
+% 從 1217 模擬考、題庫、作業或講義搬過來、還沒改的題目（數字不能直接取自講義的例題或作業）：
+% \mock 放在 \problemlabel{...}、\problem{...}、\Problem{...} 後面，題目卷上那一題變成藍色，
+% 改好之後拿掉 \mock 就回到黑色。
+% \mock 開一個 group，下一個 \problemlabel 的 \endmock 把它關掉：\color 不在 group 裡時每次都往
+% xdvipdfmx 的顏色堆疊推一層，兩百多題之後就 overflow，後面的換色全部被忽略
+\newif\ifmock
+\def\mock{\begingroup\global\mocktrue\color{blue}}
+\def\endmock{\ifmock\global\mockfalse\endgroup\fi}
+
+% 大題說明右邊的圖：\sidefig{圖} 放在大題的 \problemlabel 之前，把圖靠右邊界、頂端對齊第一行；
+% \sidefigshape{n} 放在同一段的最後，用 \parshape 把前 n 行縮短讓出圖的寬度，結束這一段，
+% 段落比圖短時再補上空白（\prevgraf 是剛結束的段落的行數）。
+% \parshape 寫在段尾：\mock group 結束時會還原段中設定的 \parshape，段尾設定則用完就由 \par 清掉。
+% 圖放在全域的 box 裡，因為 \problemlabel 的 \endmock 會結束上一題的 group
+\newbox\sidefigbox
+\def\sidefig#1{\global\setbox\sidefigbox=\hbox{#1}\leavevmode
+    \rlap{\hskip\hsize\llap{\smash{\lower\dimexpr\ht\sidefigbox-0.8em\relax\copy\sidefigbox}}}}
+\def\sidefigshape#1{\count255=#1 \def\sidefigspec{}%
+    \loop\ifnum\count255>0
+        \edef\sidefigspec{\sidefigspec 0pt \the\dimexpr\hsize-\wd\sidefigbox-1em\relax\space}%
+        \advance\count255 by -1
+    \repeat
+    \parshape\numexpr#1+1\relax \sidefigspec 0pt \hsize\par
+    \dimen0=\dimexpr\ht\sidefigbox-\prevgraf\baselineskip\relax
+    \ifdim\dimen0>0pt \vskip\dimen0 \fi}
+
+% 圖旁邊有好幾段時（排序題的說明與選項）：\sidefigflow{hang} 結束一段，依圖還剩下的高度 \sidefigrest
+% 自己算要縮短幾行，第二行起縮排 hang；用完的高度從 \sidefigrest 扣掉，留給下一段。
+% \sidefigrest 由 \sidefigstart 設成圖的高度；行數取無條件進位，寧可多縮一行，也不要壓到圖
+\newdimen\sidefigrest
+\newcount\sidefiglines
+\newcount\sidefigi
+\def\sidefigstart{\global\sidefigrest=\ht\sidefigbox}
+\def\sidefigflow#1{%
+    \ifdim\sidefigrest>0pt \sidefiglines=\numexpr(2*\sidefigrest+\baselineskip)/(2*\baselineskip)\relax
+    \else \sidefiglines=0 \fi
+    \ifnum\sidefiglines>0
+        \edef\sidefigspec{0pt \the\dimexpr\hsize-\wd\sidefigbox-1em\relax\space}%
+        \sidefigi=1
+        \loop\ifnum\sidefigi<\sidefiglines
+            \edef\sidefigspec{\sidefigspec #1 \the\dimexpr\hsize-\wd\sidefigbox-1em-#1\relax\space}%
+            \advance\sidefigi by 1
+        \repeat
+    \else
+        \edef\sidefigspec{0pt \the\hsize\space}%
+        \sidefiglines=1
+    \fi
+    \parshape\numexpr\sidefiglines+1\relax \sidefigspec #1 \the\dimexpr\hsize-#1\relax\par
+    \global\advance\sidefigrest by -\prevgraf\baselineskip
+    \global\advance\sidefigrest by -\parskip}
+
+% 排序題的步驟：每一步自成一段，不標字母（學生要寫出整句），第二行起與第一行的文字對齊；段距從 \parskip 的 1em 縮成 0.4em。
+% 旁邊還有圖時用 \sidefigflow 結束上一段；\orderstepsdone 結束最後一段，圖比文字長時補上空白
+% \labelstep{標號} 是同樣排版、帶標號的一行，例如題組說明裡列出的條件 (1)、(2)、(3)
+\def\labelstep#1{\ifhmode\ifdim\sidefigrest>0pt \sidefigflow{1.5em}\fi\fi\par
+    \ifdim\sidefigrest>0pt \global\advance\sidefigrest by 0.6em \fi
+    \vskip-0.6em\noindent\hangindent=1.5em\hangafter=1\hbox to 1.5em{#1\hfil}\ignorespaces}
+\def\orderstep{\labelstep{$\bullet$}}
+
+% 人名：仿照 Correct2026 的 \donor，\president 每呼叫一次就依序插入下一位美國總統的姓，\thepresident 重複上一位。
+% 寫成「\president{} wants」，因為英文後面接空格時，控制序列會吃掉那個空格；所有格寫成「\president's」。
+% 依就任順序排列，題目卷從前到後剛好走過美國歷史；不用 Washington（城市題組有 Washington, D.C.）與 Taylor（Taylor series），
+% 也不用近代政治人物。換題目時，題目裡原本的人名改成 \president。
+\def\presidentlist{
+    {Adams}{Jefferson}{Madison}{Monroe}{Jackson}{Harrison}{Tyler}{Polk}
+    {Fillmore}{Pierce}{Buchanan}{Lincoln}{Johnson}{Grant}{Hayes}{Garfield}
+    {Arthur}{McKinley}{Roosevelt}{Taft}{Harding}{Coolidge}{Hoover}{Truman}}
+\def\president{\expandafter\presidentpop\presidentlist\presidentend}
+\def\presidentpop#1#2\presidentend{\gdef\thepresident{#1}#1\gdef\presidentlist{#2}}
+% \skippresident 用掉下一位總統但不印出來：隱藏的題組寫成 \iffalse 題組 \else \skippresident \fi，
+% 照樣用掉自己的人名，後面題組的人名才不會變；把 \iffalse 改成 \iftrue 就恢復那個題組。
+\def\skippresident{\expandafter\presidentskip\presidentlist\presidentend}
+\def\presidentskip#1#2\presidentend{\gdef\presidentlist{#2}}
+\def\orderstepsdone{\ifhmode\ifdim\sidefigrest>0pt \sidefigflow{1.5em}\fi\fi\par
+    \ifdim\sidefigrest>0pt \vskip\sidefigrest \global\sidefigrest=0pt \fi}
+
+\begin{document}
+
+\baselineskip=1.5em plus0.5em
+\lineskip=0.5em plus0.5em
+\parskip=1em
+\parindent=0pt
+
+Engineering Mathematics: Complex Variable, final question sheet.
+工程數學：複變期末考題目卷。
+The exam runs from 10:30 to 12:00.
+考試時間 10:30--12:00。
+Printed materials are permitted during the final hour.
+最後一小時開放使用紙本資料。
+Internet and AI tools (on phones, tablets, or laptops)
+are permitted during the final ten minutes.
+最後十分鐘開放使用網路與 AI（手機、平板、筆電皆可使用）。
+Do not get help from real people (especially your classmates),
+so messaging apps, social media, shared Google Docs,
+and similar features are not allowed,
+and neither is a shared AI subscription account.
+請不要從真人（尤其是你的同學）得到幫助，
+所以通訊軟體、社群網站、共享 Google Docs、類似的功能都不能用，
+共用 AI 訂閱帳號也不行。
+Write your answers on the answer sheet;
+the question sheet will not be collected.
+答案寫在答案卷上，題目卷不回收。
+Unless otherwise stated, each problem is worth one point,
+only completely correct answers receive credit;
+wrong answers are not penalized.
+除非特別註明，每題一分，全對才給分，答錯不倒扣。
+Problems worth more than one point lose points for mistakes, but never below zero,
+so please attempt them.
+超過一分的題目，扣到零分為止，請踴躍作答。
+
+% 最後兩題再寫一次姓名與學號：答案卷不超過四頁（兩張紙）時，第一張的正面有第 1、2 題，最後一頁有最後兩題，
+% 所以每張紙都有學號，不必要求每一頁都寫。
+\problem{14} % 1
+    Write your name.
+    寫下你的姓名。
+%
+\problem{12} % 2
+    And your student ID.
+    以及你的學號。
+%
+\problem{12} % 3
+    Remove all letters from your student ID and multiply the remaining number by $101^4 + 100 = 104060501$.
+    Keep the last nine digits, write them down, and call them $q_1q_2\dotsm q_9$.
+    Later problems use these digits.
+    If a mistake here carries into later problems, you lose only this point;
+    the later problems are graded using the digits you write here.
+    If you deliberately write convenient digits or a classmate's digits,
+    the later problems will not be graded using them.
+    把學號中的字母全部去掉，剩下的數字乘以 $101^4 + 100 = 104060501$。
+    保留最後九位，寫下來，稱它們為 $q_1q_2\dotsm q_9$。
+    後面的題目會用到這些數字。
+    如果你在這題算錯導致後面跟著錯，你只會損失這題的一分；
+    後面的題目會用你在這裡寫的數字重新計算答案。
+    如果故意寫好算的數字或同學的數字，後面的題目就不會用這些數字給分。
+% Ans: (student ID without letters) * 104060501 mod 10^9.
+% Among 30--60 students of one department and year (IDs differ only in the last three digits),
+% q_1 to q_6 and q_9 take all ten values, q_7 only two, and q_8 four to seven.
+% So single-digit parameters avoid q_7 and q_8, and no problem uses the pairs (q_7, q_8), (q_7, q_9);
+% q_3 + q_5 is nearly constant mod 10 (the serial adds 4 to q_3 and 6 to q_5), so no problem uses that sum.
+
+% 題目從這裡開始，依考試順序排列；答案寫在題目下方的註解，以 % Ans: 開頭。
+% 每個 \problem、\Problem 那一行的行尾註解寫題號與出處（例如 % 57 % 1127），
+% 增刪題目後跑 python3 number_problems.py 1218/1218finaltrue.tex 重新編號。
+% 是非題的格式（每一組的作答說明都中英並行）；答案是一長串數字，抄別人的答案會慢一點：
+% \problemlabel{+}
+%     True or false?
+%     Answer your student ID if the statement is true, and $q_1q_2\dotsm q_9$ if it is false.
+%     是非題，敘述為真時回答你的學號，為假時回答 $q_1q_2\dotsm q_9$。
+% \problem{3}
+%     (statement)
+% % Ans: T; answer the student ID.
+
+\problemlabel{+}
+    True or false?
+    Answer your student ID (without letters) if the statement is true, and $q_1q_2\dotsm q_9$ if it is false.
+    是非題，敘述為真時回答你學號的數字部分，為假時回答 $q_1q_2\dotsm q_9$。
+    Here $\Log z = \ln|z| + i\Arg z$ with $\Arg z \in (-\pi, \pi]$, so the branch cut is the negative real axis,
+    and $z^w = e^{w\Log z}$.
+\answerpar
+\problem{9} % 4 % 1126
+    If $u$ and $v$ have partial derivatives at $0$ that satisfy the Cauchy--Riemann equations there,
+    then $u + iv$ is complex differentiable at $0$.
+% Ans: F; answer q_1q_2...q_9. For example, u = (xy)^{1/3} and v = 0: all four partial derivatives vanish at 0,
+% but along y = x the quotient f(z)/z = |x|^{2/3}/(1 + i)x blows up.
+\problem{9} % 5 % 1126
+    $\Log(z^2) = 2\Log z$ for every $z$ with $\Re z > 0$.
+% Ans: T; answer the student ID. Arg z lies in (-pi/2, pi/2), so 2 Arg z lies in (-pi, pi) and is the principal argument of z^2.
+\problem{9} % 6 % 1106
+    $(-i)^i$ is a real number.
+% Ans: T; answer the student ID. (-i)^i = e^{i Log(-i)} = e^{i(-i pi/2)} = e^{pi/2}.
+\problem{9} % 7 % 1106
+    $\ln|z - 1|$ has a harmonic conjugate on $\CC \setminus \{1\}$.
+% Ans: F; answer q_1q_2...q_9. A conjugate v would make ln|z - 1| + iv a logarithm of z - 1 on C \ {1},
+% but the derivative 1/(z - 1) has integral 2 pi i around |z - 1| = 1.
+\problem{9} % 8 % 1106
+    If holomorphic functions $f_n$ converge to $f$ uniformly on $|z| < 1$, then $f$ is holomorphic on $|z| < 1$.
+% Ans: T; answer the student ID. By Morera's theorem: the integral of f over a triangle is the limit of those of f_n, which are 0.
+\problem{9} % 9 % 1106
+    Every complex number is a value of $\tan z$.
+% Ans: F; answer q_1q_2...q_9. tan z = w means e^{2iz} = (1 + iw)/(1 - iw), which has no solution for w = i (right side 0) or w = -i (no right side).
+\problem{9} % 10 % 1127
+    If $u(x, y)$ is harmonic on $\RR^2$, then so is $u(x^2 - y^2, 2xy)$.
+% Ans: T; answer the student ID. It is u composed with the holomorphic map z^2.
+\problem{9} % 11 % 1106
+    There is a continuous function $f$ on the circle $|z| = 1$ with $f(z)^3 = z$.
+% Ans: F; answer q_1q_2...q_9. Going once around the circle, arg f would change by 2 pi/3, so f would not come back to its starting value.
+\problem{9} % 12 % 1106
+    If $f$ is continuous on $\CC \setminus \{0\}$ and $\oint_{|z|=r}f(z)\,dz = 0$ for every $r > 0$,
+    then $f$ is holomorphic on $\CC \setminus \{0\}$.
+% Ans: F; answer q_1q_2...q_9. f(z) = |z| is a counterexample; Morera's theorem needs every triangle, not only these circles.
+\problem{9} % 13 % 1106
+    For holomorphic $f$, the curves $\Re f = 0$ and $\Im f = 0$ cross at right angles wherever they meet.
+% Ans: F; answer q_1q_2...q_9. At a critical point they do not: for z^2 at 0, the lines y = ±x and the axes meet at 45°.
+\problem{9} % 14 % 1120
+    If $f$ has a pole of order $3$ at $a$, then $\Res(f'/f, a) = 3$.
+% Ans: F; answer q_1q_2...q_9. It is -3; zeros count positively and poles negatively.
+\problem{9} % 15 % 1126
+    Counting multiplicity, $(z^3 + 1)/(z^2 - 4)$ takes every value in $\CC \cup \{\infty\}$ exactly three times.
+% Ans: T; answer the student ID. The numerator and denominator have no common zero, so the degree is max(3, 2) = 3.
+\problem{9} % 16 % 1211
+    $\sum_{n\ge1}n^2e^{-n\varepsilon} - 2/\varepsilon^3 \to 0$ as $\varepsilon \to 0^+$.
+% Ans: T; answer the student ID. By the proposition in 1211 with m = 2, the constant term is zeta(-2) = 0.
+\problem{9} % 17 % 1126
+    $0$ is an isolated singularity of $1/(e^{1/z} - 1)$.
+% Ans: F; answer q_1q_2...q_9. The poles 1/2 pi i k, for nonzero integers k, accumulate at 0.
+\problem{9} % 18 % 1126
+    The residues of $1/(z^7 + z + 1)$ at its seven poles add up to $0$.
+% Ans: T; answer the student ID. f = O(1/z^7) at infinity has no 1/z term, so Res(f, infinity) = 0, and all residues add up to 0.
+% The seven poles are distinct: a double root would satisfy 7z^6 = -1 and z = -7/6 at once.
+\problem{9} % 19 % 1204
+    The equation $e^{1/z} = 2026$ has a solution with $0 < |z| < 10^{-6}$.
+% Ans: T; answer the student ID. z = 1/(ln 2026 + 2 pi i k) for any integer k with 2 pi |k| > 10^6.
+\problem{9} % 20 % 1204
+    The series $\sum_{n\ge0}z^n$ converges uniformly on $|z| < 1$.
+% Ans: F; answer q_1q_2...q_9. For every N, the tail z^{N+1}/(1 - z) is unbounded on |z| < 1; uniform convergence holds on |z| <= r < 1.
+\problem{9} % 21 % 1016
+    If $f$ is holomorphic on $0 < |z| < 1$ and $|f(z)| \le |z|^{-1/2}$ there, then $0$ is a removable singularity of $f$.
+% Ans: T; answer the student ID. zf(z) is bounded, so by Riemann's theorem it extends with value lim zf(z) = 0 (|zf| <= |z|^{1/2});
+% hence zf(z) = zg(z) with g holomorphic, and f = g.
+\problem{9} % 22 % 1211
+    If $\rho$ is a nontrivial zero of $\zeta$, then so is $1 - \bar\rho$.
+% Ans: T; answer the student ID. Conjugation and the functional equation give rho-bar and 1 - rho, and then 1 - rho-bar.
+\problem{9} % 23 % 1204 Tuesday HW
+    In an ideal flow past a cylinder, the cylinder feels no force, even when there is circulation around it.
+% Ans: F; answer q_1q_2...q_9. There is no drag (d'Alembert's paradox), but the circulation gives a lift (Kutta--Joukowski theorem).
+\iffalse % 砍掉的是非題（12/18），依原來的順序；要恢復時搬回上面
+\problem{7} % 1106
+    $(i^2)^i = i^{2i}$.
+% Ans: T; answer the student ID. (i^2)^i = (-1)^i = e^{i Log(-1)} = e^{-pi}, and i^{2i} = e^{2i Log i} = e^{2i(i pi/2)} = e^{-pi}.
+\problem{7} % 1126
+    $\sin(z)/z \to 0$ as $z \to \infty$.
+% Ans: F; answer q_1q_2...q_9. On the imaginary axis, sin(iy)/iy = sinh(y)/y tends to infinity.
+\problem{7} % 1106
+    If $u$ is harmonic, then so is $u^2$.
+% Ans: F; answer q_1q_2...q_9. u = x is harmonic, but the Laplacian of x^2 is 2.
+\problem{7} % 1126
+    $x^3 + iy^3$ is complex differentiable at $1 - i$.
+% Ans: T; answer the student ID. u_x = 3x^2, v_y = 3y^2, u_y = v_x = 0, so the Cauchy--Riemann equations hold exactly on y = x and y = -x,
+% and the partial derivatives are continuous.
+\problem{7} % 1106
+    $x^2 - y^2$ is a harmonic conjugate of $2xy$.
+% Ans: F; answer q_1q_2...q_9. 2xy + i(x^2 - y^2) fails u_x = v_y (2y versus -2y); the conjugate is -(x^2 - y^2), since -i z^2 = 2xy - i(x^2 - y^2).
+\problem{7} % 1106
+    The equation $\sin z = 3$ has a solution in $\CC$.
+% Ans: T; answer the student ID. sin(pi/2 + iy) = cosh y, so z = pi/2 + i arccosh 3 works.
+\problem{7} % 1106 Friday HW
+    Every Möbius transformation is a composition of maps of the forms $z + b$, $az$ with $a \ne 0$, and $1/z$.
+% Ans: T; answer the student ID. For c != 0, (az + b)/(cz + d) = a/c + (bc - ad)/c(cz + d); for c = 0 it is (a/d)z + b/d.
+\problem{7} % 1106
+    $1/z$ maps the line $\Im z = 2$ into the circle $|w - i/4| = 1/4$.
+% Ans: F; answer q_1q_2...q_9. The image lies on |w + i/4| = 1/4: for example, 1/2i = -i/2.
+\problem{7} % 1106
+    $z^4$ maps the first quadrant one-to-one onto $\CC \setminus [0, \infty)$.
+% Ans: T; answer the student ID. It sends re^{i theta}, 0 < theta < pi/2, to r^4 e^{4i theta}, 0 < 4 theta < 2 pi.
+\problem{7} % 1106
+    The level set $\Im(z^4) = 0$ consists of four lines through $0$.
+% Ans: T; answer the student ID. z^4 is real exactly when arg z is a multiple of pi/4: the lines at 0°, 45°, 90°, 135°.
+\problem{7} % 1016
+    $\Res(z^3e^{1/z}, 0) = 1/24$.
+% Ans: T; answer the student ID. z^3 e^{1/z} = sum_n z^{3-n}/n!, and the term z^{-1} has n = 4.
+\problem{7} % 1016
+    $\sin(z)/z^4$ has a pole of order $4$ at $0$.
+% Ans: F; answer q_1q_2...q_9. sin z has a simple zero at 0, so the pole has order 4 - 1 = 3.
+\problem{7} % 1120
+    $\Res(1/(z^6 + 1), a) = -a/6$ for every root $a$ of $z^6 + 1$.
+% Ans: T; answer the student ID. By the g/h rule the residue is 1/6a^5 = a/6a^6 = -a/6.
+\problem{7} % 1120
+    If $f$ has a pole of order $2$ at $0$, then the integral of $f$ over the upper half of $|z| = \varepsilon$,
+    from $\varepsilon$ to $-\varepsilon$, tends to $\pi i\Res(f, 0)$ as $\varepsilon \to 0$.
+% Ans: F; answer q_1q_2...q_9. For f = 1/z^2 the residue is 0, but the integral is [-1/z] from epsilon to -epsilon = 2/epsilon.
+\problem{7} % 1120
+    $\int_{-\infty}^\infty x^3/(x^4 + 1)\,dx$ converges.
+% Ans: F; answer q_1q_2...q_9. The integrand behaves like 1/x at both ends; only the principal value exists (it is 0, by oddness).
+\problem{7} % 1120
+    The integral of $\cos(2z)/(z^2 + 1)$ over the upper half of $|z| = R$ tends to $0$ as $R \to \infty$.
+% Ans: F; answer q_1q_2...q_9. It tends to pi sinh 2: the closed contour gives 2 pi i cos(2i)/2i = pi cosh 2,
+% and the real axis gives pi e^{-2}. On the arc, cos(2z) grows like e^{2 Im z}/2; this is why we use e^{2iz} instead.
+\problem{7} % 1016
+    $\Res(1/(e^{2z} - 1), \pi i) = 1/2$.
+% Ans: T; answer the student ID. By the g/h rule the residue is 1/2e^{2 pi i} = 1/2.
+\problem{7} % 1127
+    Every nonempty simply connected open set in $\CC$ can be mapped one-to-one and conformally onto the unit disk.
+% Ans: F; answer q_1q_2...q_9. C itself cannot: such a map would be a bounded nonconstant entire function (Liouville).
+\problem{7} % 1204
+    If $\sum a_n z^n$ has radius of convergence $1$, then so does $\sum n^2 a_n z^n$.
+% Ans: T; answer the student ID. Differentiating term by term keeps the radius; multiply by z, differentiate again, and multiply by z.
+\problem{7} % 1106
+    If $f$ is holomorphic on an open set containing $|z| \le 1$, has no zeros in $|z| < 1$,
+    and satisfies $|f| = 1$ on $|z| = 1$, then $f$ is constant.
+% Ans: T; answer the student ID. The maximum and minimum modulus principles give |f| = 1 on the disk, so |f| has an interior maximum.
+\problem{7} % 1204
+    If $\sum a_n z^n$ converges at $z = 2$, then it converges at $z = -2$.
+% Ans: F; answer q_1q_2...q_9. For a_n = (-1)^n/n2^n (n >= 1), z = 2 gives sum (-1)^n/n, which converges, and z = -2 gives sum 1/n.
+\problem{7} % 1016
+    If $f$ has a simple pole at $0$, then $e^f$ has a pole at $0$.
+% Ans: F; answer q_1q_2...q_9. f = c/z + g with g holomorphic, and e^f = e^{c/z} e^g has an essential singularity, like e^{1/z}.
+\problem{7} % 1211
+    The Bernoulli number $B_{2027}$ is $0$.
+% Ans: T; answer the student ID. z/(e^z - 1) + z/2 is even, so B_k = 0 for every odd k >= 3.
+\problem{7} % 1211
+    $\zeta(-5) = 0$.
+% Ans: F; answer q_1q_2...q_9. zeta(-5) = -B_6/6 = -1/252; the trivial zeros are the negative even integers.
+\problem{7} % 1127 Friday HW
+    The only harmonic function on the upper half-plane that is continuous on its closure and vanishes on the real axis is $0$.
+% Ans: F; answer q_1q_2...q_9. u = y is another one; this is why the Dirichlet problem asks for bounded solutions.
+\problem{7} % 1120 Friday HW
+    Under the stereographic projection, $z \mapsto 1/z$ is a rotation of the sphere by the angle $\pi$.
+% Ans: T; answer the student ID. 1/sigma(x_1, x_2, x_3) = (x_1 - ix_2)/(1 + x_3) = sigma(x_1, -x_2, -x_3), a half turn about the x_1-axis.
+\problem{7} % 1211
+    $\zeta(s) = \prod_p 1/(1 - p^{-s})$ for every real $s$ with $0 < s < 1$.
+% Ans: F; answer q_1q_2...q_9. There each factor exceeds 1 + p^{-s} and sum_p p^{-s} >= sum_p 1/p diverges,
+% so the product diverges while zeta(s) is finite; Euler's product holds for Re s > 1.
+\problem{7} % 1127 Tuesday HW
+    The Joukowski map $z + 1/z$ maps the circle $|z| = 3$ onto the ellipse $9x^2/100 + 9y^2/64 = 1$.
+% Ans: T; answer the student ID. 3e^{it} + e^{-it}/3 = (10/3) cos t + i(8/3) sin t, an ellipse with semi-axes 10/3 and 8/3.
+\problem{7} % 1204
+    The flow with complex potential $z + 4/z$ has its stagnation points at $\pm2i$.
+% Ans: F; answer q_1q_2...q_9. The derivative 1 - 4/z^2 vanishes at ±2, where the cylinder |z| = 2 meets the real axis.
+\problem{7} % 1204
+    The vector field $\mathbf F$ with $\overline{\mathbf F} = 1/z(z - 3)$ has zero circulation around $|z| = 2$.
+% Ans: T; answer the student ID. Gamma + i Phi = 2 pi i Res(1/z(z - 3), 0) = 2 pi i (-1/3) is purely imaginary: zero circulation, flux -2 pi/3.
+\fi
+
+\answerpar
+\problem{34} % 24 % 1211
+    Write five distinct zeros of the Riemann zeta function $\zeta(s)$.
+% Ans: the zeros with finitely many digits are the trivial zeros -2, -4, -6, ...; accept any five distinct ones with digit sum S = q_1 + q_3 + 5.
+% Not 0 (zeta(0) = -1/2) and no odd integers (zeta(-1) = -1/12); the nontrivial zeros have Re s = 1/2 in the known cases and are not integers.
+% Example: -10, -100, -1000, -10000, -m, where m is even with digit sum d = S - 4 and is not 10, 100, 1000, 10000:
+% m = 100000 for d = 1; m = 2, 12, 4, 14, 6, 16, 8, 18 for d = 2, ..., 9; m = 10(d - 8) + 8 for 10 <= d <= 17; m = 198, 298 for d = 18, 19.
+% When q_1 + q_3 = 0 the sum is 5: every trivial zero has digit sum at least 1, so all five are -10, -100, ... (negative powers of 10);
+% a student who only tries -2, -4, -6, ... gets stuck.
+%
+
+\problemlabel{+}
+    \president{} maps the Earth to the unit sphere, with the North Pole at $(0, 0, 1)$,
+    and then to the complex plane by the stereographic projection $\sigma(x_1, x_2, x_3) = (x_1 + ix_2)/(1 - x_3)$,
+    so that Taipei goes to a positive real number and going east increases the argument.
+    Each number below is the image of one of the following cities on \thepresident's list:
+    Anchorage (United States), Auckland (New Zealand), Honolulu (United States), Mecca (Saudi Arabia),
+    Moscow (Russia), Paris (France), Saint Petersburg (Russia), Seattle (United States), Tokyo (Japan),
+    Washington, D.C. (United States).
+    Answer in the form City (Country).
+    A wrong city in the right country earns one point.
+    請用 City (Country) 的格式作答，城市錯但國家對得一分。
+% The point at latitude phi and longitude lambda goes to tan(45° + phi/2) e^{i(lambda - 121.6°)}; Taipei (25.0N, 121.6E) goes to 1.571.
+% Going back, x_3 = sin(phi) = (|z|^2 - 1)/(|z|^2 + 1), as in the 1120 Friday HW, and arg z is the longitude east of Taipei.
+% Each problem is a pair of famous cities whose images differ only in one coordinate, so (-1)^{q_j} picks one of them;
+% for the other half of the class the other city is a decoy. The numbers come from the actual coordinates, rounded to one decimal,
+% chosen to minimize the larger of the two errors (the distance from a city to the point its number gives back).
+% Every number points within 265 km of its city and at least 2150 km from the other listed cities,
+% except Moscow and Saint Petersburg, which are 634 km apart: their numbers give 55.4N and 60.5N, about 636 km from each other's city.
+% Digits drawn with random.seed(1218) from q_1, q_2, q_3, q_5, q_9; the zeta-zeros problem before uses no q, and the Schwarz--Christoffel bomb after uses q_4.
+% Grading: the country is required, in any common English or Chinese form (accept USA, UK, 美國, and so on).
+\answerpar
+\problem{20} % 25 % 1120 Friday HW
+    [2 points] $(-1)^{q_9}1.9 + 0.6i$
+% Ans: Tokyo (Japan) if q_9 is even, Washington, D.C. (United States) if q_9 is odd.
+% |z|^2 = 3.97 gives x_3 = 0.60, about 36.7N for both; arg z = 17.5° gives 139.1E (actual 35.7N 139.7E),
+% and arg z = 162.5° gives 76.0W (actual 38.9N 77.0W). Exact images: Tokyo 1.85 + 0.61i, Washington -1.98 + 0.67i.
+%
+\problem{20} % 26 % 1120 Friday HW
+    [2 points] $0.3 - 1.4i + (-1)^{q_2}1.8i$
+% Ans: Auckland (New Zealand) if q_2 is even, Moscow (Russia) if q_2 is odd.
+% Even: 0.3 + 0.4i, |z|^2 = 1/4 gives x_3 = -3/5, about 36.9S; arg z = arctan(4/3) = 53.1° gives 174.7E (actual 36.8S 174.8E).
+% Odd: 0.3 - 3.2i, |z|^2 = 10.33 gives x_3 = 0.82, about 55.4N; arg z = -84.6° gives 36.9E (actual 55.8N 37.6E).
+% Saint Petersburg goes to -3.8i: x_3 = 0.87 is above sin 60° = 0.866, while Moscow's 0.82 is below it.
+%
+\problem{20} % 27 % 1120 Friday HW
+    [2 points] $0.2 + (-1)^{q_1}1.4i$
+% Ans: Honolulu (United States) if q_1 is even, Mecca (Saudi Arabia) if q_1 is odd.
+% |z|^2 = 2 gives x_3 = 1/3, about 19.5N for both; arg z = ±81.9° gives 156.6W (actual 21.3N 157.9W) or 39.7E (actual 21.4N 39.8E).
+% Exact images: Honolulu 0.24 + 1.44i, Mecca 0.21 - 1.45i.
+%
+\problem{20} % 28 % 1120 Friday HW
+    [2 points] $(-1)^{q_3}3.8i$
+% Ans: Anchorage (United States) if q_3 is even, Saint Petersburg (Russia) if q_3 is odd.
+% |z|^2 = 14.44 gives x_3 = 0.87, about 60.5N for both; arg z = ±90° gives 148.4W (actual 61.2N 149.9W) or 31.6E (actual 59.9N 30.3E).
+% Exact images: Anchorage 0.10 + 3.90i, Saint Petersburg -0.08 - 3.72i. Moscow goes to 0.3 - 3.2i, about 4° farther south.
+%
+\problem{20} % 29 % 1120 Friday HW
+    [2 points] $-1.2 + (-1)^{q_5}2.3i$
+% Ans: Seattle (United States) if q_5 is even, Paris (France) if q_5 is odd.
+% |z|^2 = 6.73 gives x_3 = 0.74, about 47.8N for both; arg z = ±117.6° gives 120.9W (actual 47.6N 122.3W) or 4.0E (actual 48.9N 2.4E).
+% Exact images: Seattle -1.13 + 2.32i, Paris -1.30 - 2.33i.
+
+
+\sidefig{\tikz[x=0.5cm, y=0.5cm, font=\scriptsize]{
+    \fill[gray!20] (-3, 1) -- (0, 1) -- (0, 0) -- (3, 0) -- (3, 3) -- (-3, 3) -- cycle;
+    \draw[very thick, oceanblue] (-3, 1) -- (0, 1);
+    \draw[very thick, oceanblue] (3, 0) -- (0, 0) -- (0, 2);
+    \node[below, inner sep=2pt] at (0, 0) {$0$};
+    \node[below left, inner sep=1pt] at (0, 1) {$i$};
+    \node[right, inner sep=2pt] at (0, 2) {$hi$};}}%
+\problemlabel{+}
+    Let $D$ be the shaded region on the right,
+    above a step down of height $1$, with a wall from $0$ up to $hi$, where $h > 1$.
+    \president{} maps the upper half-plane onto $D$ by $f$, with $f(-1) = i$, $f(b) = hi$, $f(1) = 0$, and $f(\infty) = \infty$,
+    where $b = -\cos\theta$ with $0 < \theta < \pi/2$.
+    Use the principal branches $\sqrt{z^2 - 1} = \sqrt{z - 1}\sqrt{z + 1}$
+    and $\operatorname{arccosh}z = \Log\bigl(z + \sqrt{z^2 - 1}\bigr)$,
+    where $\Arg z \in (-\pi, \pi]$, so the branch cut of $\Log$ is the negative real axis.
+% The answers below follow one derivation: f'(z) = A(z - b)/sqrt(z^2 - 1), f(z) = A(sqrt(z^2 - 1) - b arccosh z),
+% with no constant because f(1) = 0 = g(1); f(-1) = i gives -A b pi = 1 (arccosh(-1) = i pi), and f(b) = hi gives h = 1 + (tan(theta) - theta)/pi.
+% The tip's prevertex b is negative: the net rise from f(-1) to f(1) is A b pi, which must be -1.
+% Checked numerically for theta = pi/3: f(-1) = i, f(-1/2) = (2/3 + sqrt3/pi)i, f(1) = 0, and Im f on (-1, 1) is largest at -1/2.
+% With the wall at 2i instead, theta solves tan(theta) - theta = pi, which has no closed form; that is why theta is given.
+\answerpar
+\problem{12} % 30 % 1127
+    The Schwarz--Christoffel formula gives $f'(z) = A(z + 1)^\alpha(z - b)^\beta(z - 1)^\gamma$.
+    Find $(\alpha, \beta, \gamma)$.
+% Ans: (-1/2, 1, -1/2); the interior angles at i, hi, 0 are pi/2, 2 pi (the tip of the slit [i, hi]), pi/2, and each exponent is angle/pi - 1.
+\problem{22} % 31 % 1127
+    Using $(\operatorname{arccosh}z)' = 1/\sqrt{z^2 - 1}$,
+    find $g$ with $g'(z) = (z - b)/\sqrt{z^2 - 1}$ and $g(1) = 0$, so that $f = Ag$.
+% Ans: g(z) = sqrt(z^2 - 1) - b arccosh z.
+\problem{11} % 32 % 1127
+    Use $f(-1) = i$ to find $A$ in terms of $\theta$.
+% Ans: A = 1/(pi cos(theta)); at z = -1, sqrt(z^2 - 1) = 0 and arccosh(-1) = Log(-1) = i pi, so -A b i pi = i with b = -cos(theta).
+\problem{20} % 33 % 1127
+    Use $f(b) = hi$ to find $h$ in terms of $\theta$.
+% Ans: h = 1 + (tan(theta) - theta)/pi; f(b) = A(i sin(theta) + cos(theta) i(pi - theta)), since arccos(-cos(theta)) = pi - theta.
+\problem{24} % 34 % 1127
+    Find $h$ when $\tan\theta = q_4 + 1$.
+% Ans: h = 1 + (q_4 + 1 - arctan(q_4 + 1))/pi; for q_4 = 0 this is 3/4 + 1/pi.
+% The neighbors use q_1, q_2, q_3, q_5, q_9 (cities) and q_1, q_2, q_9 (pixel picture), so this uses q_4.
+\sidefigshape{4}
+
+\answerpar
+\sidefig{\tikz[x=0.22cm, y=0.22cm, font=\scriptsize]{
+    \draw[gray!50, step=1] (-12, 12) grid (12, 24);
+    \foreach \a/\b in {-8/22, -9/21, -10/20, -4/20, -11/19, -3/19, -12/18, -11/18, -10/18, -9/18, -8/18, -7/18, -6/18, -5/18, -4/18, -2/18,
+            -2/17, -11/16, -10/16, -9/16, -8/16, -7/16, -6/16, -5/16, -4/16, -3/16, -11/15, -3/15, -11/14, -3/14, -11/13, -3/13,
+            -11/12, -10/12, -9/12, -8/12, -7/12, -6/12, -5/12, -4/12, -3/12, 6/22, 6/21, 6/20, 1/19, 2/19, 3/19, 4/19,
+            5/19, 6/19, 7/19, 8/19, 9/19, 10/19, 11/19, 6/18, 5/17, 7/17, 5/16, 7/16, 4/15, 8/15, 4/14, 8/14,
+            3/13, 9/13, 1/12, 2/12, 10/12, 11/12}
+        \fill (\a, \b) rectangle ++(1, 1);}}%
+\Problem{\inversiongrid} % 35 % 1106
+    [4 points] The picture on the right shows two characters drawn with black unit squares of the integer grid;
+    its lower-left corner is the lattice point $-12 + (-1)^{q_1} + \bigl(12 + (-1)^{q_9}\bigr)i$.
+    Let $w = 4/z$ if $q_2$ is even, and $-4/\bar z$ if odd.
+    The dotted curves on the answer sheet are images of grid lines under $w$;
+    shade the images of the black squares.
+% The characters are 台 and 大 in Ark Pixel 12px (zh_tw, SIL Open Font License), 70 squares.
+% The picture is drawn with the lower-left corner at -12 + 12i: 台 in -12 <= x <= -1, 大 in 1 <= x <= 12, and the top row is empty,
+% where the cells on the answer sheet are smallest; the student's grid is this one moved by (-1)^{q_1} + (-1)^{q_9}i.
+% The answer-sheet grid shows every unit square whose image lies in the box with corners (+-3 - 6i)/16 and (+-3 - 2i)/16,
+% which contains the images of the four moved grids; it is symmetric about the imaginary axis,
+% and -4/conj(z) is 4/z followed by the reflection in the imaginary axis, so the same curves serve both maps.
+% Ans: 1218/taida-inversion-answer-key.pdf shows all eight cases.
+% Both maps send the bottom row of the characters to the outer arc, large, and the top row to the inner arc, small.
+% q_2 even: 4/z is conformal, and its derivative -4/z^2 is nearly a positive number near the center of the picture,
+% so the characters come out nearly upright and in the order 台大, bent into a band below the real axis.
+% q_2 odd: the same band reflected in the imaginary axis: 大 on the left and 台 on the right, each reflected left to right.
+% Grading: one point for the correct reflection and order, one for putting the bottoms on the outer arc,
+% and up to two points based on the overall accuracy of the shading across both characters.
+\sidefigshape{30}
+\answerpar
+
+
+\iffalse % 隱藏，不考
+\problemlabel{+}\mock
+    The map $h(z) = z^2$ sends the first quadrant $Q$ onto the upper half-plane,
+    where the uniform flow has complex potential $W(w) = w$ and velocity $1$.
+    There are two ways to move this flow to $Q$: \president{} composes potentials, and \president{} traces particles.
+% This is the planar version of moving a flow to the Riemann sphere, and of moving the cylinder flow to an airfoil:
+% composing potentials keeps the flow divergence-free and curl-free, while tracing particles keeps their paths and timing.
+% The two velocity fields have the same direction and differ in size by the factor |h'|^2.
+\problem{10}\mock % 1204
+    Composing potentials: find the complex potential $W \circ h$ of a flow in $Q$.
+% Ans: z^2, the corner flow from 1204.
+\problem{10}\mock % 1204
+    Find the velocity vector $\mathbf u$ of this flow at $(x, y)$.
+% Ans: (2x, -2y), the conjugate of 2z.
+\problem{10}\mock % 1204
+    Tracing particles: a particle $z(t)$ in $Q$ moves so that $h(z(t))$ moves with the uniform flow.
+    Find $dz/dt$ in terms of $z$.
+% Ans: 1/2z, since h'(z) dz/dt = 1.
+\problem{12}\mock % 1204
+    Find the velocity vector $\mathbf v = dz/dt$ at $(x, y)$.
+% Ans: (x, -y)/2(x^2 + y^2), since 1/2z = conj(z)/2|z|^2.
+\problem{10}\mock % 1204
+    Express $|\mathbf u|/|\mathbf v|$ in terms of $h'(z)$.
+% Ans: |h'(z)|^2 = 4|z|^2; u and v point the same way.
+\problem{10}\mock % 1204
+    On which curve in $Q$ do $\mathbf u$ and $\mathbf v$ agree?
+% Ans: the quarter circle |z| = 1/2, where |h'| = 1. At the corner, u has a stagnation point while v blows up.
+\problem{15}\mock % 1204
+    Find the divergence of $\mathbf v$.
+% Ans: (y^2 - x^2)/(x^2 + y^2)^2, so the traced particles do not form an incompressible flow (u has divergence 0).
+\else \skippresident\skippresident
+\fi
+
+\problemlabel{+}
+    \president{} draws the streamlines of five flows below,
+    with arrows that point along the velocity if the number under the picture is even, and against it if it is odd.
+    Each flow has one of the following complex potentials, where $\Arg z \in (-\pi, \pi]$,
+    so the branch cut of $\Log$ is the negative real axis:
+    $z^2$, $-i\Log z$, $-z - \Log z$, $1/z$, $(1 + i)\Log z$, $-z^2$, $z + \Log z$, $i\Log z$, $-1/z$, and $-(1 + i)\Log z$.
+    Copy the complex potential of each flow onto the answer sheet.
+    \par
+% The arrows are drawn for an even number. Each picture fixes its potential up to sign, and the arrows fix the sign;
+% an odd number reverses the arrows, which negates the potential. The pixel problem before uses q_1, q_2, q_9 and the zeta bomb after uses q_9,
+% so this bomb uses q_3, q_4, q_5, q_6, and the sum q_4 + q_5 for the fifth picture.
+\answerpage
+\problem{12} % 36 % 1204
+    \streamdipole{q_4}
+% Ans: 1/z if q_4 is even, -1/z if odd. Im(1/z) = -y/(x^2 + y^2), so the streamlines are circles tangent to the real axis at 0.
+\problem{12} % 37 % 1204
+    \streamcorner{q_5}
+% Ans: z^2 if q_5 is even, -z^2 if odd. Im z^2 = 2xy; the velocity conj(2z) = 2(x, -y) leaves along the real axis.
+\problem{13} % 38 % 1204
+    \streamvortex{q_6}
+% Ans: -i Log z if q_6 is even, i Log z if odd. Im(-i Log z) = -ln|z|; the velocity conj(-i/z) = iz/|z|^2 turns counterclockwise.
+\problem{16} % 39 % 1204
+    \streamspiral{q_4 + q_5}
+% Ans: (1 + i)Log z if q_4 + q_5 is even, -(1 + i)Log z if odd. Im = ln|z| + arg z; the velocity (1 - i)z/|z|^2 points outward and clockwise.
+\problem{16} % 40 % 1204
+    \streamhalfbody{q_3}
+% Ans: z + Log z if q_3 is even, -z - Log z if odd. Im = y + arg z, the Rankine half-body: a source at 0 in a uniform flow to the right,
+% with the stagnation point at -1.
+
+\problemlabel{+}
+    Let $f$ be holomorphic on the half-plane $\Re s > 1$, as $\zeta$ is, and let $c = q_9 + 1$.
+    \president{} claims that if $f$ satisfies all three conditions below,
+    then $f$ has a simple pole at $1$ with residue $c$.
+    \labelstep{(1)} $f$ extends to a holomorphic function on a punctured disk $0 < |s - 1| < r$ for some $r > 0$.
+    \labelstep{(2)} $(s - 1)f(s)$ is bounded near $1$, wherever $f$ is defined.
+    \labelstep{(3)} $(\sigma - 1)f(\sigma) \to c$ as $\sigma \to 1$ through real numbers $\sigma > 1$.
+    \par
+% For zeta, c = 1: 1211 gets (3) from comparing the series with an integral, and (1) and (2) from Riemann's formula divided by Gamma.
+% The streamline bomb before uses q_3, q_4, q_5, q_6 and the problems after use no q, so this bomb uses q_9; c >= 1 keeps c from being 0.
+\answerpar
+\problem{15} % 41 % 1211
+    Give an $f$ that satisfies (1) and (2) but does not have a pole at $1$.
+% Ans: any f holomorphic at 1, such as f(s) = 0: (s - 1)f(s) -> 0, so (3) fails, and 1 is a removable singularity.
+\problem{25} % 42 % 1211
+    Give an $f$ that satisfies (2) and (3) but does not have a pole at $1$.
+% Ans: f(s) = c/(s - 1) + Log(s - 1): (s - 1)f(s) = c + (s - 1)Log(s - 1) is bounded near 1 and tends to c along the reals,
+% but Log(s - 1) changes by 2 pi i around 1, so f extends to no punctured disk and 1 is not an isolated singularity.
+% Also accept other branch points, such as c/(s - 1) + sqrt(s - 1).
+\problem{30} % 43 % 1211
+    Give an $f$ that satisfies (1) and (3) but does not have a pole at $1$.
+% Ans: f(s) = c/(s - 1) + e^{-1/(s-1)^2}: for real sigma, (sigma - 1)e^{-1/(sigma-1)^2} -> 0,
+% but on s = 1 + it, e^{-1/(s-1)^2} = e^{1/t^2} blows up, so 1 is an essential singularity.
+
+\answerpar
+\Problem{\answerlines{7}} % 44 % 1211
+    [3 points] Prove \thepresident's claim.
+    The AI's answer has $6$ equals signs and $47$ words of explanation; please do not be much shorter.
+    AI 寫的答案有 $6$ 個等號跟 $47$ 個輔助英文字，請不要比 AI 簡短太多。
+% Grading: one point each for extending $(s - 1)f(s)$ across $1$, finding its value $c$ there,
+% and deducing the simple pole and its residue.
+% Ans (6 equals signs, 47 words outside the formulas; Riemann's theorem on removable singularities is from 1016):
+% Let $g(s) = (s - 1)f(s)$.
+% By (1) and (2), $g$ is holomorphic and bounded on $0 < |s - 1| < \rho$ for some $\rho \le r$.
+% By Riemann's theorem on removable singularities, $g$ extends to a holomorphic function on $|s - 1| < \rho$.
+% Since $g$ is continuous at $1$, (3) gives $g(1) = \lim_{\sigma\to1^+}g(\sigma) = c \ne 0$.
+% Expanding $g$ in its Taylor series at $1$ gives $g(s) = c + (s - 1)h(s)$ with $h$ holomorphic on $|s - 1| < \rho$.
+% Hence $f(s) = g(s)/(s - 1) = c/(s - 1) + h(s)$ on $0 < |s - 1| < \rho$,
+% so $f$ has a simple pole at $1$ with residue $c$.
+
+\iffalse % 隱藏，不考
+\answerpar\Problem{\answerlines{11}} % 1211
+    Euler's constant is $\gamma = \lim_{N\to\infty}(1 + 1/2 + \dotsb + 1/N - \ln N)$.
+    \president{} claims that $\gamma$ is the ``value'' of the harmonic series $1 + 1/2 + 1/3 + \dotsb$ in the following sense:
+    the constant term of the Laurent series of $\zeta$ at its simple pole $1$ is $\gamma$.
+    Prove \thepresident's claim by comparing $\zeta(\sigma)$ with $\int_1^\infty x^{-\sigma}\,dx = 1/(\sigma - 1)$ for real $\sigma > 1$.
+    The AI's answer has $9$ equals signs and $48$ words of explanation; please do not be much shorter.
+    AI 寫的答案有 $9$ 個等號跟 $48$ 個輔助英文字，請不要比 AI 簡短太多。
+% Ans (9 equals signs, 48 words outside the formulas; the M-test is from 1204, the simple pole of zeta from 1211):
+% Since $\zeta$ has a simple pole at $1$ with residue $1$, the function $\zeta(s) - 1/(s - 1)$ is holomorphic at $1$, and its value there is the constant term $a_0$.
+% So $a_0 = \lim_{\sigma\to1^+}\bigl(\zeta(\sigma) - 1/(\sigma - 1)\bigr)$.
+% For $\sigma > 1$,
+% $\zeta(\sigma) - 1/(\sigma - 1) = \sum_{n\ge1}\bigl(n^{-\sigma} - \int_n^{n+1}x^{-\sigma}\,dx\bigr) = \sum_{n\ge1}\int_n^{n+1}(n^{-\sigma} - x^{-\sigma})\,dx$.
+% For $1 \le \sigma \le 2$ and $n \le x \le n + 1$, the mean value theorem gives $0 \le n^{-\sigma} - x^{-\sigma} \le \sigma(x - n)n^{-\sigma-1} \le 2/n^2$.
+% By the M-test, the series converges uniformly on $[1, 2]$, so its sum is continuous there, also at $\sigma = 1$.
+% Hence $a_0 = \sum_{n\ge1}\int_n^{n+1}(1/n - 1/x)\,dx = \lim_{N\to\infty}\sum_{n=1}^N\bigl(1/n - \ln(n + 1) + \ln n\bigr) = \lim_{N\to\infty}\bigl(1 + 1/2 + \dotsb + 1/N - \ln(N + 1)\bigr) = \gamma$,
+% because $\ln(N + 1) - \ln N \to 0$.
+% Why the quotes: damping as in 1211 gives sum e^{-n eps}/n = -ln(1 - e^{-eps}) = -ln eps + eps/2 + O(eps^2), with constant term 0,
+% and replacing eps by 2 eps shifts it by -ln 2. Unlike -1/12, the constant left at a pole depends on how the divergent part is written.
+\else \skippresident
+\fi
+
+\answerpar
+\Problem{\answerlines{11}} % 45 % 1127
+    [3 points] Let $u$ be harmonic on an open set containing the closed unit disk, and let $g(t) = u(e^{it})$.
+    For $|a| < 1$, the Möbius transformation $\varphi_a(z) = (z - a)/(1 - \bar az)$
+    maps the unit disk onto itself and sends $a$ to $0$.
+    Use it and the mean value property to prove the Poisson integral formula
+    \[
+        u(re^{i\theta}) = \frac{1}{2\pi}\int_0^{2\pi}\frac{1 - r^2}{1 - 2r\cos(\theta - t) + r^2}\,g(t)\,dt,
+        \qquad 0 \le r < 1.
+    \]
+    The AI's answer has $16$ equals signs and $54$ words of explanation; please do not be much shorter
+    (for example, ``the left side obviously equals the right side'' gets no credit).
+    AI 寫的答案有 $16$ 個等號跟 $54$ 個輔助英文字，
+    請不要比 AI 簡短太多（比如寫「LHS 顯然等於 RHS」就顯然不會有分）。
+% Grading: one point each for setting up the mean value integral via the disk automorphism,
+% finding the boundary change-of-variable factor, and obtaining the stated Poisson kernel.
+% Ans (16 equals signs, 54 words outside the formulas):
+% Fix $a = re^{i\theta}$ and let $\psi = \varphi_{-a}$, so that $\psi(0) = a$.
+% Since $\psi$ is holomorphic, $u \circ \psi$ is harmonic, and the mean value property at $0$ gives
+% $u(a) = u(\psi(0)) = \frac{1}{2\pi}\int_0^{2\pi}u(\psi(e^{is}))\,ds$.
+% Substitute $e^{is} = \varphi_a(e^{it})$, so that $\psi(e^{is}) = e^{it}$.
+% As $e^{it}$ goes once around the unit circle counterclockwise, so does $\varphi_a(e^{it})$, with speed $|\varphi_a'(e^{it})|$;
+% hence $ds = |\varphi_a'(e^{it})|\,dt$.
+% The quotient rule gives
+% $\varphi_a'(z) = \frac{(1 - \bar az) + \bar a(z - a)}{(1 - \bar az)^2} = \frac{1 - |a|^2}{(1 - \bar az)^2}$,
+% and on $|z| = 1$ we have $|1 - \bar az| = |z(\bar z - \bar a)| = |z - a|$.
+% Since $|e^{it} - re^{i\theta}|^2 = 1 - 2r\cos(\theta - t) + r^2$, this gives
+% $ds = \frac{1 - |a|^2}{|e^{it} - a|^2}\,dt = \frac{1 - r^2}{1 - 2r\cos(\theta - t) + r^2}\,dt$,
+% and substituting into the mean value property proves the formula.
+
+\problemlabel{+}
+    \president{} always writes a Möbius transformation in the form $(az + b)/(z + d)$.
+    Write each one below in this form.
+% (az + b)/(z + d) is unique, and a = T(infinity), d = -T^{-1}(infinity); every map below sends infinity to a finite point.
+% The points are chosen so that S has its pole at -1 and T at -2; since the poles differ by 1, the answers about S and T have integer coefficients.
+% Checked for all 100 pairs (q_3, q_5): the three points are distinct each time, and every answer is right.
+\answerpar
+\problem{21} % 46 % 1127
+    Find $S$ with $S(0) = -q_3 - 1$, $S(1) = q_5$, and $S(\infty) = q_3 + 2q_5 + 1$.
+% Ans: S(z) = ((q_3 + 2q_5 + 1)z - q_3 - 1)/(z + 1).
+\problem{21} % 47 % 1127
+    Find a Möbius transformation that maps the upper half-plane minus the points $\pm1 + i$
+    onto a disk centered at $0$ minus the points $\pm1$.
+% Ans: P(z) = i(1 + sqrt2)(z - sqrt2 i)/(z + sqrt2 i) = (i(1 + sqrt2)z + 2 + sqrt2)/(z + sqrt2 i), onto |w| < 1 + sqrt2.
+% P must send the upper half-plane onto the whole disk, with P(+-1 + i) = +-1.
+% Both regions are symmetric about the imaginary axis, so P sends ai to 0; P(-1 + i) = -P(1 + i) makes c purely imaginary
+% and (1 + i(1 - a))/(1 + i(1 + a)) purely imaginary, so a^2 = 2, and |P(1 + i)| = 1 forces the radius 1/(sqrt2 - 1) = 1 + sqrt2.
+% The radius is not given on purpose: the hyperbolic distance (cosh d = 3) fixes it.
+% Also accept -P = (-i(1 + sqrt2)z - 2 - sqrt2)/(z + sqrt2 i), the only other map, which sends 1 + i to -1.
+\iffalse % 砍掉的題目（12/18），依原來的順序；要恢復時搬回上面
+\problem{15} % 1127
+    Find $T$ with $T(0) = q_5 + 1$, $T(1) = -q_3$, and $T(\infty) = -3q_3 - 2q_5 - 2$.
+% Ans: T(z) = (-(3q_3 + 2q_5 + 2)z + 2q_5 + 2)/(z + 2).
+\problem{15} % 1127
+    Find $T^{-1}$.
+% Ans: T^{-1}(z) = (-2z + 2q_5 + 2)/(z + 3q_3 + 2q_5 + 2).
+\problem{15} % 1127
+    Find the Möbius transformation that sends $S(0)$, $S(1)$, $S(\infty)$ to $T(0)$, $T(1)$, $T(\infty)$, respectively.
+% Ans: T(S^{-1}(z)) = ((3q_3 + 4q_5 + 4)z + 3q_3(q_3 + 1) - 4q_5(q_5 + 1))/(z - 3q_3 - 4q_5 - 3).
+% For q_3 = q_5 = 9 it is (67z - 90)/(z - 66); the largest coefficient over all q is 360.
+\problem{18}\mock % 1127
+    Let $m = q_4 + 2$.
+    \president{} wants to map the unit circle and the imaginary axis onto two circles
+    with centers on the real axis.
+    The image circles should be mirror images of each other across the imaginary axis.
+    Find a Möbius transformation $R$ that does this and satisfies $R(i) = mi$ and $R(-i) = -mi$.
+    Hint: use the angle at an intersection to locate the two image centers.
+% Ans: R(z) = m(z - t)/(1 + tz) = (m(sqrt2 + 1)z - m)/(z + sqrt2 + 1), with t = sqrt(2) - 1. Any map satisfying the conditions earns credit.
+% It uses q_4 because the contour bomb right after this one uses q_2.
+% The circles meet orthogonally at mi, so the radius vectors from the two centers to mi are perpendicular.
+% Centers d and -d therefore satisfy m^2 - d^2 = 0. Both radii are m sqrt(2).
+% R maps 0 and infinity to -mt and m/t, the real endpoints of the circle centered at m.
+% R maps 1 and -1 to mt and -m/t, the real endpoints of the circle centered at -m.
+\problem{8}\mock % 1127 Tuesday HW (d)--(e)
+    Let $n = q_3 + 7$ and $b = (n^2 - 1)/(n^2 + 1)$.
+    \president{} wants to use $w = (z - a)/(1 - az)$, with $-1 < a < 1$,
+    to map the unit circle and the circle with diameter endpoints $-3/5$ and $b$
+    onto two circles centered at $0$.
+    Find $a$.
+    Hint: the diameter endpoints must map to opposite points.
+% Ans: a = (n - 2)/(n + 2) = (q_3 + 5)/(q_3 + 9).
+% For C(x) = (1 + x)/(1 - x) and T(x) = (x - a)/(1 - ax), C(T(x)) = C(x)/C(a).
+% The images of the endpoints are opposite iff their C-values are reciprocal.
+% Thus C(a)^2 = C(-3/5) C(b) = n^2/4, so C(a) = n/2.
+% The unit circle stays fixed and the inner circle has radius (2n - 1)/(2n + 1) after mapping.
+\else \skippresident\skippresident
+\fi
+
+\sidefig{\tikz[x=0.6cm, y=0.6cm, font=\scriptsize]{
+    \draw[gray] (-0.4, 0) -- (3.6, 0);
+    \draw[gray] (0, -0.4) -- (0, 2.9);
+    \draw[very thick, oceanblue] (0, 0) -- (1.75, 0) arc[start angle=180, end angle=0, radius=0.25] -- (3, 0)
+        arc[start angle=0, end angle=60, radius=3] -- cycle;
+    \draw (0.5, 0) arc[start angle=0, end angle=60, radius=0.5];
+    \node at (28:1) {$\pi/3$};
+    \draw[thick] (1.88, -0.12) -- (2.12, 0.12) (1.88, 0.12) -- (2.12, -0.12);
+    \draw[thick] (1.88, 0.88) -- (2.12, 1.12) (1.88, 1.12) -- (2.12, 0.88);
+    \node[above, inner sep=2pt] at (2, 1.12) {$2 + i$};
+    \node[below left] at (0, 0) {$0$};
+    \node[below] at (2, -0.12) {$2$};}}%
+\problemlabel{+}
+    For each integral below, draw on the axes on the answer sheet
+    the closed contour best suited to evaluate it.
+    Draw it as \president{} drew the example on the right:
+    label the angles, and mark each pole with an x and its value.
+% The example fixes what a figure must show: the angles, and the poles as labeled x-marks, inside the contour and on it.
+% Its radius is 3, so that the pole at 2 lies on the straight edge and the indentation shows.
+% Grading: one point per figure; the contour must enclose the right poles and keep off a branch cut,
+% which is not drawn: read it from the contour in good faith.
+% Accept any other contour that evaluates the integral without changing variables, such as the alternatives listed below.
+% Without changing variables, the keyholes below sit at the branch point +-1 and open to the right or to the left with the student ID;
+% shifting x or replacing x by -x would bring every one of them back to the standard keyhole along [0, infinity).
+\answerpage
+\Problem{\contouraxes} % 48 % 1120
+    $\int_0^{2\pi}d\theta/(13 + 12\cos\theta)$
+% Ans: the unit circle z = e^{i theta}; 13 + 12 cos(theta) = (6z^2 + 13z + 6)/z, and of the poles -2/3 and -3/2,
+% only -2/3 is inside; the value is 2 pi i/i(12(-2/3) + 13) = 2 pi/5.
+\Problem{\contouraxes} % 49 % 1120
+    $\int_{-\infty}^\infty e^{(-1)^{q_1}2ix}/(x^2 + 2x + 5)\,dx$
+% Ans: q_1 even: [-R, R] closed by the upper semicircle, since e^{2iz} is bounded only in the upper half-plane (Jordan's lemma);
+% it encloses -1 + 2i, and the value is (pi/2) e^{-4 - 2i}.
+% q_1 odd: [-R, R] closed by the lower semicircle, since e^{-2iz} is bounded only in the lower half-plane;
+% it encloses -1 - 2i, and the value is (pi/2) e^{-4 + 2i}.
+\Problem{\contouraxes} % 50 % 1120
+    $\int_0^\infty x/(1 + x^{(q_2+5)/2})\,dx$
+% Ans: with a = (q_2 + 5)/2, the sector 0 <= arg z <= 2 pi/a = 4 pi/(q_2 + 5), whose far edge makes z^a real again;
+% it encloses e^{i pi/a} = e^{2 pi i/(q_2 + 5)}, and the value is (2 pi/(q_2 + 5))/sin(4 pi/(q_2 + 5)).
+% The angle runs from 4 pi/5 (q_2 = 0) down to 2 pi/7 (q_2 = 9). For odd q_2, a is an integer and there is no branch cut;
+% for even q_2, the principal branch works, since the sector stays off the negative real axis.
+% For even q_2 a keyhole fails: z^a changes sign across the cut, and the lower edge gives 1 - x^a, which vanishes at x = 1.
+\answerpar
+\Problem{\contouraxes} % 51 % 1120
+    $\int_{-\infty}^\infty\sin(\pi x)/x(x + 1)(x - 2)\,dx$
+% Ans: integrate e^{i pi z}/z(z + 1)(z - 2) over [-R, R] closed by the upper semicircle,
+% indented by small semicircles above -1, 0, 2; nothing is inside, the three half-residues give
+% pi i (-1/2 - 1/3 + 1/6) = -2 pi i/3, and the value is -2 pi/3 (checked numerically).
+% Also accept the mirror image with e^{-i pi z} in the lower half-plane.
+\Problem{\contouraxes} % 52 % 1126
+    $\int_{(-1)^{q_9}}^\infty(x - (-1)^{q_9})^{-1/3}/(x + 2)\,dx$
+% Ans: with c = (-1)^{q_9}, the keyhole around the cut [c, infinity), starting at the branch point c (1 if q_9 is even, -1 if odd);
+% it encloses -2, and the value is pi (c + 2)^{-1/3}/sin(pi/3) = 2 pi/sqrt3 (c + 2)^{1/3}: 2 pi/sqrt3 3^{1/3} or 2 pi/sqrt3.
+\iffalse % 砍掉的題目（12/18）：和上一題都是 keyhole，沒有增加 contour 的多樣性
+\Problem{\contouraxes} % 1126
+    $\int_0^\infty x^{-1/3}/(x + 1)\,dx$ if $q_6$ is even, and $\int_{-\infty}^0(-x)^{-1/3}/(1 - x)\,dx$ if $q_6$ is odd
+% Ans: q_6 even: the keyhole around the cut along the positive real axis, enclosing -1.
+% q_6 odd: the keyhole around the cut along the negative real axis, with the principal branch of z^{-1/3}, enclosing 1;
+% on the two edges z^{-1/3} = |x|^{-1/3} e^{-+ i pi/3}. The principal branch of (-z)^{-1/3} would put the cut on [0, infinity),
+% where the edges give the integral of x^{-1/3}/(1 - x) instead. Both values are pi/sin(pi/3) = 2 pi/sqrt3.
+\fi
+\Problem{\contouraxes} % 53 % 1126
+    $\int_0^\infty\ln x/(x^2 + 1)(4x^2 + 9)\,dx$
+% Ans: the upper semicircle indented at the branch point 0, with the cut along the negative imaginary axis;
+% it encloses i and 3i/2, and the value is -pi ln(3/2)/15 (checked numerically):
+% 1/(x^2 + 1)(4x^2 + 9) = (1/5)/(x^2 + 1) - (4/5)/(4x^2 + 9), and the integral of ln x/(x^2 + a^2) is pi ln(a)/2a.
+% Also accept the keyhole with the square of the logarithm from the 1127 optional exercise.
+\sidefigshape{5}
+
+\problemlabel{+}
+    \president{} knows four ways to find a residue, one for each problem below.
+    In each problem, $0$ is an isolated singularity of $f$; find $\Res(f, 0)$.
+% Four ways to a residue: a small integral, a Laurent series, a simple pole, and a pole of order 2.
+% The neighbors use q_1, q_2, q_9 (the contour bomb before) and no q (the preimage problem after),
+% so these use only q_4 and q_5, alternating.
+% All four answers were checked for every digit 0 to 9.
+\answerpar
+\problem{9} % 54 % 1016
+    The integral of $f$ over the circle $|z| = \varepsilon$, traversed clockwise, is $(q_5 + 1)\pi$ for every small $\varepsilon > 0$.
+% Ans: (q_5 + 1)i/2; counterclockwise the integral is -(q_5 + 1)pi = 2 pi i Res.
+\problem{9} % 55 % 1016
+    $f(z) = \sum_{n\ge0}(n + 1)z^{n-q_4-2}/n!$.
+% Ans: (q_4 + 2)/(q_4 + 1)!, the term with n = q_4 + 1; for q_4 = 9 this is 11/10! = 11/3628800.
+\problem{9} % 56 % 1016
+    $f(z) = z/\bigl(1 - \cos((q_5 + 1)z)\bigr)$, which has a simple pole at $0$.
+% Ans: 2/(q_5 + 1)^2 = lim z^2/(1 - cos((q_5 + 1)z)), since 1 - cos(kz) = k^2 z^2/2 + O(z^4).
+\problem{9} % 57 % 1016
+    $f(z) = e^{(q_4+1)z}/\sin(z)^2$, which has a pole of order $2$ at $0$.
+% Ans: q_4 + 1 = (d/dz)[e^{(q_4+1)z}(z/sin z)^2] at 0, since (z/sin z)^2 = 1 + z^2/3 + O(z^4) is even.
+
+\answerpar
+\Problem{\preimageaxes} % 58 % 1127
+    [2 points] On the axes on the answer sheet, draw the preimage of the parabola arc $y = x^2$, $0 \le x \le 1/128$, under $w = z^7$.
+    One point is for the directions in which the curves leave $0$, and one for how far they reach.
+    曲線離開 $0$ 的方向一分，曲線延伸到多遠一分。
+% Ans: seven curves from 0, leaving in the directions e^{2 pi i k/7}, k = 0, ..., 6, each ending at distance (1/128)^{1/7} = 1/2
+% (more precisely |w|^{1/7} with |w| = x sqrt(1 + x^2), which is 1/2 to five decimal places).
+% They look straight: arg z = (arctan x + 2 pi k)/7 turns counterclockwise by at most (1/128)/7 < 0.0012 rad.
+% The parabola leaves 0 along the real axis, and z^7 multiplies angles at the critical point 0 by 7.
+\answerpar
+%
+
+\problemlabel{+}
+    \president{} wants to locate the zeros of $p(z) = 2z^n + cz^k - 1$ without computing them,
+    where $k = q_4 + 1$, $n = q_4 + q_6 + 4$, and $c = q_5 + 4$.
+% On |z| = 1, |2z^n - 1| <= 3 < 4 <= |c z^k|; on |z| = 2, |c z^k - 1| <= 13 * 2^k + 1 < 16 * 2^k <= 2^{n+1} = |2z^n|,
+% since n - k = q_6 + 3 >= 3. So by Rouché's theorem, p has k zeros in |z| < 1, n zeros in |z| < 2, and none on either circle.
+% Checked by computing the roots for all 1000 choices of (q_4, q_5, q_6); every root is at least 0.036 away from both circles.
+% The preimage problem before uses no q and the conformal bomb after uses q_1, so this one uses q_4, q_5, q_6.
+\problem{5} % 59 % 1120 Tuesday HW
+    How many zeros of $p$ lie in $|z| < 1$?
+% Ans: k = q_4 + 1.
+\problem{5} % 60 % 1120 Tuesday HW
+    How many zeros of $p$ lie in $1 < |z| < 2$?
+% Ans: n - k = q_6 + 3.
+
+\iffalse % 隱藏，不考
+\problemlabel{+}\mock
+    \president{} studies a flow in $\CC \setminus \{0\}$ that is divergence-free and curl-free, comes out of $0$ and goes to $\infty$,
+    is symmetric under rotations about $0$, and has velocity $1$ at the point $1$.
+% Rotational symmetry and div-free, curl-free leave (a r-hat + b theta-hat)/r, a source plus a vortex;
+% the velocity 1 (a vector, not just the speed) at 1 forces a = 1 and b = 0.
+\problem{10}\mock % 1204
+    Find its complex potential $\Phi$.
+% Ans: Log z, up to an additive constant; the real potential is ln|z| = (1/2) ln(x^2 + y^2).
+\problem{10}\mock % 1204
+    Find its velocity vector at $(x, y)$.
+% Ans: (x, y)/(x^2 + y^2), the conjugate of Phi'(z) = 1/z.
+\problem{12}\mock % 1120 Friday HW
+    Carry the flow to the unit sphere by the stereographic projection
+    $\sigma(x_1, x_2, x_3) = (x_1 + ix_2)/(1 - x_3)$:
+    the flow on the sphere has the potential $(\Re\Phi)\circ\sigma$.
+    Write this potential as a function of $x_3$.
+% Ans: (1/2) ln((1 + x_3)/(1 - x_3)) = artanh x_3, since |sigma(x)|^2 = (x_1^2 + x_2^2)/(1 - x_3)^2 = (1 + x_3)/(1 - x_3).
+\problem{20}\mock % 1120 Friday HW
+    Find the velocity vector of the flow on the sphere at $(x_1, x_2, x_3)$,
+    the tangential part of the gradient in $\RR^3$ of the formula above.
+% Ans: (-x_1 x_3, -x_2 x_3, 1 - x_3^2)/(1 - x_3^2) = (-x_1 x_3/(x_1^2 + x_2^2), -x_2 x_3/(x_1^2 + x_2^2), 1).
+% The gradient in R^3 is (0, 0, 1/(1 - x_3^2)); subtract its component x_3/(1 - x_3^2) along the normal (x_1, x_2, x_3).
+% The flow runs from the south pole to the north pole along the meridians; at (1, 0, 0), the image of 1, the velocity is (0, 0, 1).
+% Pushing the plane vectors forward by d(sigma^{-1}) instead gives a field that is not divergence-free on the sphere.
+\problem{15}\mock % 1204
+    Without the rotational symmetry, the conditions above allow other flows.
+    Give the complex potential of one that is not symmetric under rotations about $0$.
+% Ans: for example, Log z + z + 1/z, the source plus the flow around the cylinder |z| = 1 from 1204,
+% which has a stagnation point at 1. In general, any Phi with Phi' holomorphic on C \ {0}, Phi'(1) = 1,
+% and Phi' not a constant multiple of 1/z is correct: check these three conditions.
+\else \skippresident
+\fi
+
+
+\sidefig{\tikz[x=0.6cm, y=0.6cm, font=\scriptsize]{
+    \draw[gray, thin] (-3.4, 0) -- (3.4, 0);
+    \draw[gray, thin] (0, -3.4) -- (0, 3.4);
+    \draw[thick, domain=-3:1.04, samples=800, smooth, variable=\t]
+        plot ({exp(ln(3)*\t)*cos(-360*\t)}, {exp(ln(3)*\t)*sin(-360*\t)});
+    \fill (0, 0) circle[radius=1pt];
+    \fill (1, 0) circle[radius=1.5pt] node[below right, inner sep=1pt] {$1$};
+    \fill (3, 0) circle[radius=1.5pt] node[above right, inner sep=1pt] {$3$};}}%
+\problemlabel{+}
+    Each problem below asks for a one-to-one conformal map of one region onto another.
+    Build it by composing \president's bricks, each as many times as needed:
+    $az$, $z + b$, $z^c$, $e^z$, $\Log z$, and $\sin z$.
+    Here $\Arg z \in (-\pi, \pi]$, so the branch cut is the negative real axis,
+    and $z^a = e^{a\Log z}$.
+    Write down each step, i.e., write $\times4, +3, \exp$ instead of $e^{4z+3}$.
+% Grading: the answer is not unique; any composition that maps the region one-to-one onto the target is correct.
+% To check one, follow the boundary pieces and test one interior point.
+\answerpar
+\iffalse % 隱藏，不考
+\problem{21} % 1127
+    The sector $0 < \Arg z < \pi/3$ onto the unit disk.
+% Ans: (z^3 - i)/(z^3 + i): z^3 opens the sector to the upper half-plane, and the Cayley transformation sends that onto the disk.
+\fi
+\problem{21} % 61 % 1127
+    The region $|z - 2| < 2$, $|z - 1| > 1$ between two tangent circles onto the upper half-plane.
+% Ans: -e^{4 pi i/z}: 1/z sends the circles through 0 to the lines Re w = 1/4 and 1/2, so the region goes onto the strip 1/4 < Re w < 1/2;
+% then 4 pi i(w - 1/4) lies in 0 < Im < pi, and e^{4 pi i(1/z - 1/4)} = -e^{4 pi i/z}. Check: z = 3 goes to e^{i pi/3}.
+%
+\problem{20} % 62 % 1127
+    The upper half-plane minus the point $(q_1 + 1)i$ onto the punctured disk $0 < |w| < 1$.
+% Ans: +ai, ^(-1), x(-2ai), +1 with a = q_1 + 1, that is, (z - ai)/(z + ai) = 1 - 2ai/(z + ai); it sends ai to 0.
+% Neither region is simply connected; the neighbors use q_4, q_5, q_6 (Rouche) and no q (reflection), so this uses q_1.
+\problem{43} % 63 % 1127 Tuesday HW
+    The complement $\CC \setminus [-1, 1]$ of a segment onto the exterior $|w| > 1$ of the unit disk.
+% Ans: +1, ^(-1), x(-2), +1, ^(1/2), x(-1), +1, ^(-1), x2, -1: first zeta = ((z - 1)/(z + 1))^{1/2},
+% which maps onto the right half-plane minus 1, then (1 + zeta)/(1 - zeta) = -1 + 2/(1 - zeta), which maps it onto |w| > 1.
+% This is z + sqrt(z - 1)sqrt(z + 1), the inverse of the Joukowski map (w + 1/w)/2 (checked numerically).
+\problem{24} % 64 % 1127
+    The critical strip $0 < \Re z < 1$ onto the complement $\CC \setminus (\{0\} \cup S)$
+    of the equiangular spiral $S$ on the right.
+% Each turn multiplies the radius by 3, and the picture shows the radius growing clockwise, so S = {e^{(ln3 - 2 pi i)t}}.
+% Ans: e^{cz} with c = 2 pi i ln3/(ln3 + 2 pi i). e^z sends the strip between the lines R(ln3 - 2 pi i) and R(ln3 - 2 pi i) + 2 pi i
+% one-to-one onto the complement, since that strip has vertical width 2 pi. Here 1/(ln3 + 2 pi i) = (ln3 - 2 pi i)/(ln^2 3 + 4 pi^2),
+% so c sends iR to R(ln3 - 2 pi i), and c - 2 pi i = 4 pi^2/(ln3 + 2 pi i) sends 1 + iR to 2 pi i + R(ln3 - 2 pi i) (checked numerically).
+% Accept equivalent forms, such as the map that sends 1 + iR to -2 pi i + R(ln3 - 2 pi i) instead.
+\iffalse % 砍掉的題目（12/18），依原來的順序；要恢復時搬回上面
+\problem{15} % 1127
+    The strip $1 < \Re z < 3$ onto the upper half-plane.
+% Ans: e^{pi i(z - 1)/2}: i(z - 1) lies in the strip 0 < Im < 2, times pi/2 gives 0 < Im < pi, and e^z sends that onto Im w > 0.
+%
+\problem{15} % 1127
+    The half-strip $0 < \Re z < 1$, $\Im z > 0$ onto the upper half-plane.
+% Ans: sin(pi z - pi/2) = -cos(pi z): pi z - pi/2 lies in the half-strip -pi/2 < Re < pi/2, Im > 0 from 1127.
+%
+\problem{15} % 1127
+    The region $|z| > 1$, $\Im z > 0$ onto the upper half-plane.
+% Ans: ((z - 1)/(z + 1))^2: -1/z gives the upper half-disk, (1 + w)/(1 - w) sends it onto the first quadrant, and squaring opens that.
+% Check: z = 2i goes to (-7 + 24i)/25.
+%
+\problem{15} % 1127
+    The unit disk onto the strip $|\Im w| < \pi/2$.
+% Ans: Log((1 + z)/(1 - z)): the Möbius map sends the disk onto the right half-plane, and Log sends that onto the strip.
+%
+\fi
+\sidefigshape{7}
+
+
+\iffalse % 隱藏，不考
+\problemlabel{+}\mock
+    Let $f(z) = z/(z - i)(z + 2i)$,
+    and let $C_R$ be the upper half of the circle $|z| = R$, traversed counterclockwise from $R$ to $-R$.
+    \president{} notices that the integral $\int_{-\infty}^\infty f(x)\,dx$ diverges, because $f(x)$ behaves like $1/x$ for large $|x|$.
+% The real line passes through infinity on the Riemann sphere, so the symmetric limit picks up half of Res(f, infinity),
+% just as an indented contour picks up half of the residue at a simple pole on it (1120).
+\problem{10}\mock % 1126
+    Find $\Res(f, \infty)$.
+% Ans: -1, since f(z) = 1/z + O(1/z^2) and Res(f, infinity) = -c_{-1} (1126).
+\problem{10}\mock % 1126
+    Find $\lim_{R\to\infty}\int_{C_R} f(z)\,dz$.
+% Ans: pi i = -pi i Res(f, infinity): with w = 1/z, f(z) dz has a simple pole at w = 0, and C_R becomes a clockwise half circle around it.
+\problem{10}\mock % 1126
+    Find $\lim_{R\to\infty}\int_{-R}^R f(x)\,dx$.
+% Ans: -pi i/3 = 2 pi i Res(f, i) + pi i Res(f, infinity) = 2 pi i/3 - pi i, where Res(f, i) = 1/3 and Res(f, -2i) = 2/3.
+% Equivalently pi i (sum of residues above minus sum below) = pi i (1/3 - 2/3), since all residues add up to 0.
+\problem{10}\mock % 1126
+    Find $\lim_{R\to\infty}\int_{-R}^{2R} f(x)\,dx$.
+% Ans: ln 2 - pi i/3, since int_R^{2R} f(x) dx -> int_R^{2R} dx/x = ln 2: the limit depends on how the two ends go to infinity.
+\problem{15}\mock % 1126
+    Let $g(z) = z^2/(z - i)(z + 2i)$.
+    Find $\lim_{R\to\infty}\bigl(\int_{-R}^R g(x)\,dx - 2R\bigr)$.
+% Ans: -5 pi/3. g = 1 + (-iz - 2)/(z - i)(z + 2i), and the polynomial part 1 has no residues anywhere, so
+% the limit is 2 pi i Res(g, i) + pi i Res(g, infinity) = 2 pi i (i/3) + pi i (i) = -2 pi/3 - pi; Res(g, -2i) = -4i/3.
+\else \skippresident
+\fi
+
+
+\problemlabel{+}
+    The reflection principle defines $f$ on the other side of the mirror $[0, 1]$
+    by $f(z) = \overline{f(\bar z)}$, where $f$ is real on the mirror.
+    In each problem below, \president{} moves the mirror to the thick curve in the picture,
+    which runs inside the square with corners $0$ and $3 + 3i$;
+    find the corresponding formula for $f(z)$.
+% Let z* be the reflection of z across the line or circle of the mirror. The answer is f(z) = conj f(z*) when f is real,
+% f(z) = -conj f(z*) when f is purely imaginary (reflection across the imaginary axis is w -> -conj w),
+% f(z) = 1/conj f(z*) when |f| = 1 (reflection across the unit circle is w -> 1/conj w),
+% and f(z) = i conj f(z*) when Re f = Im f (reflection across the line Re w = Im w is w -> i conj w).
+% Accept any equivalent expression for z*.
+\answerpar
+\problem{20} % 65 % 1204
+    $f$ is real on \mirrorfig{(3, 0) arc[start angle=0, end angle=90, radius=3]}
+% Ans: f(z) = conj f(9/conj z); the mirror is an arc of |z| = 3.
+%
+\problem{20} % 66 % 1204
+    $f$ is purely imaginary on \mirrorfig{(2, 0) -- (2, 3)}
+% Ans: f(z) = -conj f(4 - conj z).
+%
+\problem{20} % 67 % 1204
+    $f$ is of unit length on \mirrorfig{(0, 3) -- (3, 0)}
+% Ans: f(z) = 1/conj f(3 + 3i - i conj z); the mirror lies on x + y = 3.
+%
+\problem{20} % 68 % 1204
+    $\Re f = \Im f$ on \mirrorfig{(3, 3) arc[start angle=0, end angle=-180, radius=1]}
+% Ans: f(z) = i conj f(2 + 3i + 1/conj(z - 2 - 3i)); the mirror is the lower half of |z - 2 - 3i| = 1.
+% No need to combine; the combined form is ((2 + 3i) conj z - 12)/(conj z - 2 + 3i).
+\iffalse % 隱藏，不考
+\problem{20} % 1204
+    $\Re f + \Im f = 3$ on \mirrorfig{(0, 1) -- (3, 1)}
+% Reflection across the line Re w + Im w = 3 is w -> 3 + 3i - i conj w.
+% Ans: f(z) = 3 + 3i - i conj f(conj z + 2i).
+\fi
+
+
+\problemlabel{+}
+    Let $f$ be holomorphic on a bounded domain $D$ and continuous on $\overline D$.
+    In each problem, $G \circ f$ is holomorphic on $D$, continuous on $\overline D$, and satisfies $|G(f(z))| < 1$ on $\partial D$.
+    \president{} applies the maximum-modulus principle to $G \circ f$.
+    Write \thepresident's conclusion as an inequality about $f$ on $D$, without $G$.
+% Grading: accept any equivalent inequality.
+\answerpar
+\problem{15} % 69 % 1106
+    $G(w) = 3/(w - c)$, where $c = q_9 + 2i$.
+% Ans: |f - c| > 3 on D, i.e., (Re f - q_9)^2 + (Im f - 2)^2 > 9. That G o f is holomorphic means that f never takes the value c.
+\problem{13} % 70 % 1106
+    $G(w) = \exp\bigl((1 - i)w - 3\bigr)$.
+% Ans: Re f + Im f < 3, since |G(w)| = exp(Re w + Im w - 3).
+\problem{11} % 71 % 1106
+    $G(w) = (w - 3i)/4$.
+% Ans: |f - 3i| < 4, or equivalently |f|^2 < 6 Im f + 7, since |w - 3i|^2 = |w|^2 - 6 Im w + 9.
+
+\iffalse % 隱藏，不考
+\nextten
+\problemlabel{+}
+    \president{} wants to prove the following claim,
+    assuming the prime number theorem in the form $p_k \sim k\ln k$, where $p_k$ is the $k$th prime.
+    Let $N = 1q_1q_2q_3$, a four-digit number.
+    \emph{Claim:} infinitely many primes have decimal expansions beginning with the four digits of $N$.
+    \thepresident's steps are shuffled below.
+    \orderstep Then $N \cdot 10^m \le p_{k+1} < (1 + 1/N)p_k < (1 + 1/N)N \cdot 10^m = (N + 1) \cdot 10^m$.
+    \orderstep So $p_{k+1}/p_k \to 1$, because it is the product of
+    $p_{k+1}/(k + 1)\ln(k + 1)$, $(k + 1)\ln(k + 1)/k\ln k$, and $k\ln k/p_k$.
+    \orderstep Different $m$ give different such primes, because the intervals $[N \cdot 10^m, (N + 1) \cdot 10^m)$ are disjoint;
+    so infinitely many primes begin with the digits of $N$.
+    \orderstep $(k + 1)\ln(k + 1)/k\ln k = (1 + 1/k)\bigl(1 + \ln(1 + 1/k)/\ln k\bigr) \to 1$ as $k \to \infty$.
+    \orderstep Fix $m$ with $N \cdot 10^m > p_K$, and let $p_k$ be the largest prime below $N \cdot 10^m$, so that $k \ge K$.
+    \orderstep So $p_{k+1}$ begins with the four digits of $N$.
+    \orderstep Hence there is $K$ such that $p_{k+1} < (1 + 1/N)p_k$ for every $k \ge K$.
+    \orderstepsdone
+% The leading 1 keeps q_1 = 0 from being a leading zero. Containing 1q_1q_2q_3 somewhere would follow from sum 1/p = infinity,
+% since integers avoiding a fixed digit string have a convergent reciprocal sum (Kempner); beginning with it needs the prime number theorem.
+% Ans, by the first words of each step: (k + 1)ln(k + 1)/k ln k =; So p_{k+1}/p_k -> 1; Hence there is K; Fix m;
+% Then N 10^m <= p_{k+1}; So p_{k+1} begins; Different m give. The second needs the limit from the first, the third needs the second,
+% the fourth needs K from the third, the fifth needs p_k from the fourth (p_{k+1} >= N 10^m because p_k is the largest prime below it),
+% the sixth reads off the fifth, and the last needs the primes from the sixth.
+% Each step has its own space on the answer sheet.
+For problem $\tfbase + j$, write the $j$th step of the proof on the answer sheet as a complete sentence.
+第 $\tfbase + j$ 題請在答案卷上把證明的第 $j$ 步寫成完整的句子。
+\answerpar\Problem{\answerlines{3}} % 1211
+\answerpar\Problem{\answerlines{3}} % 1211
+\answerpar\Problem{\answerlines{3}} % 1211
+\answerpar\Problem{\answerlines{3}} % 1211
+\answerpar\Problem{\answerlines{3}} % 1211
+\answerpar\Problem{\answerlines{3}} % 1211
+\answerpar\Problem{\answerlines{3}} % 1211
+\answerpar
+\else \skippresident
+\fi
+
+\nextten
+\sidefig{\tikz[x=0.72cm, y=0.72cm, font=\small]{
+    \filldraw[fill=gray!15, thick, use Hobby shortcut, closed=true]
+        (0, 1.3) .. (0.7, 1.1) .. (1.3, 1.3) .. (1.65, 0.5) .. (1.3, -0.3) .. (1.5, -1.0) .. (0.6, -1.3)
+        .. (-0.4, -1.1) .. (-1.3, -1.25) .. (-1.45, -0.2) .. (-1.7, 0.7) .. (-0.8, 1.25);
+    \filldraw[fill=white, thick, use Hobby shortcut, closed=true]
+        (-1.05, 0.3) .. (-0.9, 0.8) .. (-0.45, 0.8) .. (-0.25, 0.45) .. (-0.5, 0.05);
+    \filldraw[fill=white, thick, use Hobby shortcut, closed=true]
+        (0.3, 0.25) .. (0.5, 0.85) .. (0.85, 0.65) .. (1.2, 0.8) .. (1.1, 0.15);
+    \filldraw[fill=white, thick, use Hobby shortcut, closed=true]
+        (-0.65, -0.5) .. (-0.2, -0.3) .. (0.2, -0.5) .. (0.7, -0.35) .. (0.55, -0.85) .. (-0.3, -0.95);
+    \node[font=\footnotesize] at (-0.62, 0.45) {$K_1$};
+    \node[font=\footnotesize] at (0.72, 0.4) {$K_2$};
+    \node[font=\footnotesize] at (-0.1, -0.68) {$K_3$};
+    \draw[->] (0, -1.55) -- (0, -2.75) node[midway, right, align=left] {\president's\\goal};
+    \filldraw[fill=gray!15, thick] (0, -4.2) circle[radius=1.3];
+    \draw[very thick, use Hobby shortcut] (-0.85, -3.85) .. (-0.55, -3.55) .. (-0.25, -3.85);
+    \draw[very thick, use Hobby shortcut] (0.25, -3.85) .. (0.55, -3.55) .. (0.85, -3.85);
+    \draw[very thick, use Hobby shortcut] (-0.55, -4.6) .. (0, -4.95) .. (0.55, -4.6);}}%
+\sidefigstart
+\problemlabel{+}
+    Riemann mapping theorem states that,
+    every bounded simply connected region in $\CC$
+    can be mapped one-to-one and conformally onto the unit disk.
+    \thepresident{} wants to prove the claim below:
+    Let $\Omega \subset D \coloneqq \{ z \in \CC : |z| < 1 \}$ be a region whose complement consists of
+    $n \ge 3$ disjoint closed connected sets $K_1, \dots, K_n$, each has a positive area and boundary smooth enough.
+    Then $\Omega$ can be mapped one-to-one and conformally onto $D$,
+    with $n$ disjoint curves removed.
+    \thepresident's steps, with $J(w) = w + 1/w$, are shuffled below.
+    \sidefigflow{0pt}
+    \orderstep The other $K_i$ and the unbounded component $K_0$ of $\CC \setminus \Omega$ lie in $\CC \setminus K_j$,
+    where $J \circ g \circ \zeta$ is one-to-one and continuous;
+    so $K_0$ still contains every $z$ of large modulus, those with positive area keep positive area and smooth boundaries,
+    and curves stay curves.
+    \orderstep A simple closed curve in $U$ encloses no point of $\CC \setminus U$,
+    because $\CC \setminus U$ is connected and unbounded; so $U$ is simply connected.
+    \orderstep The set $\CC \setminus K_0$ is a bounded simply connected region containing the image of $\Omega$ and the $n$ curves,
+    so the Riemann mapping theorem maps it onto $D$, leaving $D$ minus $n$ disjoint curves.
+    \orderstep For each $c$, the two roots of $J(w) = c$ have product $1$, and $J(e^{i\theta}) = 2\cos\theta$;
+    so $J$ maps $D \setminus \{0\}$ one-to-one onto $\CC \setminus [-2, 2]$,
+    and $J \circ g \circ \zeta$ maps $\CC \setminus K_j$ onto $\CC \setminus [-2, 2]$, closing $K_j$ into a segment.
+    \orderstep Fix $j \in \{1, \dots, n\}$, and pick an interior point $a$ of $K_j$,
+    which exists because $K_j$ has positive area and a smooth boundary.
+    \orderstep Doing this for $j = 1, 2, \dots, n$ in turn closes $K_1, \dots, K_n$ into $n$ disjoint curves.
+    \orderstep The Riemann mapping theorem, followed by a disk automorphism,
+    gives a one-to-one conformal map $g$ of $U$ onto $D$ with $g(0) = 0$.
+    \orderstep The map $\zeta(z) = 1/(z - a)$ sends $\CC \setminus K_j$ one-to-one into $|\zeta| < 1/r$,
+    because $K_j$ contains a disk $|z - a| \le r$; let $U$ be its image together with the point $0$.
+    \orderstepsdone
+% Ans, by the first words of each step: Fix j; The map zeta; A simple closed curve; The Riemann mapping theorem, followed by;
+% For each c; The other K_i; Doing this for; The set C minus K_0. The second needs a from the first, the third needs U from the second,
+% the fourth needs U bounded (second) and simply connected (third), the fifth needs g(0) = 0 from the fourth,
+% the sixth needs J o g o zeta from the fifth, the seventh needs the sixth to keep the earlier curves curves and the later K_i fat,
+% and the last needs K_0 from the sixth and the n curves from the seventh.
+% C minus K_j is not simply connected (a large circle goes around K_j); adding the point 0, where z near infinity goes, fixes this,
+% and g(0) = 0 sends that point to the pole of J, so J o g o zeta never takes the value infinity.
+% C minus U = zeta(K_j minus a) is connected because removing an interior point keeps K_j connected, and unbounded because it contains |zeta| > 1/r.
+% In the fifth step, the roots of J(w) = c lie on the unit circle exactly when c is in [-2, 2], and otherwise exactly one lies inside, since their product is 1.
+% Positive area alone does not give an interior point (an Osgood arc has positive area); the smooth boundary does.
+% Each step has its own space on the answer sheet.
+For problem $\tfbase + j$, write the $j$th step of the proof on the answer sheet as a complete sentence.
+第 $\tfbase + j$ 題請在答案卷上把證明的第 $j$ 步寫成完整的句子。
+\answerpage
+\Problem{\answerlines{3}} % 81 % 1127
+\answerpar
+\Problem{\answerlines{3}} % 82 % 1127
+\answerpar
+\Problem{\answerlines{3}} % 83 % 1127
+\answerpar
+\Problem{\answerlines{3}} % 84 % 1127
+\answerpar
+\Problem{\answerlines{3}} % 85 % 1127
+\answerpar
+\Problem{\answerlines{3}} % 86 % 1127
+\answerpar
+\Problem{\answerlines{3}} % 87 % 1127
+\answerpar
+\Problem{\answerlines{3}} % 88 % 1127
+\answerpar
+
+
+% 和第 1、2 題一樣，讓最後一張紙也有姓名與學號（見第 1 題上面的註解）。
+\problem{14} % 89
+    Write your name again.
+    再寫一次你的姓名。
+\problem{12} % 90
+    And your student ID again.
+    以及再寫一次你的學號。
+
+\endmock
+
+\iffalse % 隱藏剩下的考點
+% 考點從 1217 模擬考搬過來，保留尚未出題的項目供日後參考。
+% 隨機排列（Python random.seed(1217)）；範圍是 1016 的 midterm cutting line 之後到 1211（1211 沒有作業）。
+{\parskip=0pt
+Review Topics\par
+$\psi(x)$ 的 explicit formula\par % 1211
+Cauchy's integral formulas 是 residue theorem 的特例\par % 1016
+反三角函數與反雙曲函數的導數\par % 1106
+複變導數的乘法律與除法律\par % 1126
+Perron's formula\par % 1211
+有 circulation 的圓柱流動的 stagnation points\par % 1204 Tuesday HW
+用 $\Arg z$ 求上半平面的穩態溫度\par % 1106
+平板與 Kutta condition\par % 1204 Tuesday HW
+$\Re s > 1$ 時 $\zeta(s) \ne 0$\par % 1211
+Dipole 沒有 circulation 也沒有 flux\par % 1204
+用 keyhole contour 算有理函數 $f$ 的 $\int_0^\infty f(x)\,dx$\par % 1127 Optional
+極座標的 Cauchy--Riemann equations\par % 1126
+Basel problem\par % 1204 Friday HW
+從 channel 口流出的流動\par % 1204
+Goursat 的三角形細分\par % 1106
+$-\zeta'/\zeta$ 的 residues\par % 1211
+Branch point 不是 isolated singularity\par % 1126
+極限的 $\varepsilon$--$\delta$ 定義與數列判準\par % 1106
+Dipole 的 equipotentials 與 field lines\par % 1106
+Jordan's inequality\par % 1120
+Joukowski map 是兩個 Möbius transformations 夾著平方\par % 1127 Tuesday HW
+從 $\zeta$ 的 pole 推出有無限多個質數\par % 1211
+$\tan z$ 在 $\infty$\par % 1126
+Joukowski map 把射線送到雙曲線\par % 1127 Tuesday HW
+兩個異號電荷的 equipotentials\par % 1106
+Möbius transformations 在 $\infty$ 也是 conformal\par % 1127
+極限運算律與有理函數的極限\par % 1106
+$\tan z$ 的 poles 與 residues\par % 1016
+縫周圍的溫度\par % 1127 Friday HW
+Rankine half-body\par % 1204
+$z^{1/n}$ 的 branch 之下區域的 images\par % 1106
+兩圓之間的溫度\par % 1127 Friday HW
+有理函數在 $\infty$ 與 poles 的極限\par % 1126
+Blasius' formula\par % 1204 Tuesday HW
+Conformal map 之下的絕熱邊界\par % 1127 Friday HW
+用 $1/(f - c)$ 證明 Casorati--Weierstrass theorem\par % 1016 Friday HW
+Chain rule 的證明\par % 1126
+Streamlining\par % 1204
+$\sum_p 1/p$ 發散\par % 1211
+有二階 pole 的三角積分\par % 1120
+共圓四點的 cross ratio 是實數\par % 1106 Tuesday HW
+用行列式看 cross ratio\par % 1106 Tuesday HW
+$\pi^2/\sin(\pi z)^2 = \sum_n 1/(z - n)^2$\par % 1204 Friday HW
+上半平面上分段常數邊界值的 Dirichlet problems\par % 1127
+Vortices\par % 1204
+用 $\arcsin$ 解混合邊界條件\par % 1127 Friday HW
+用 $u$ 與 $v$ 求 $f = u + iv$ 的極限\par % 1106
+球面上的圓投影成圓或直線\par % 1120 Friday HW
+Weierstrass M-test\par % 1204
+Half-strip 上的 Dirichlet problem\par % 1127
+上半平面的 Poisson kernel\par % 1127
+不假設 $f'$ 連續的 Cauchy--Goursat theorem\par % 1106
+用 Cayley transformation 解圓盤上的 Dirichlet problem\par % 1127
+}
+\fi
+
+\cleardoublepage
+
+\baselineskip2.5em
+\lineskip0em
+\parskip=0.4em
+\raggedright
+Engineering Mathematics: Complex Variable, final answer sheet
+工程數學：複變期末考答案卷\par
+\answersheet\par
+
+\end{document}
+
+% Problem bank below; nothing after \end{document} is compiled.
+% The 1217 mock and the 1218 exam share this bank;
+% 1218/ is in .gitignore, so the bank stays private until after the exam.
+% Sorted by lecture date; 1030/1030midtrue.tex has the bank up to the midterm cutting line in 1016.
+
+% 1016 (after the midterm cutting line)
+
+% 1106
+
+% 1120
+
+% 1126
+
+% 1127
+
+% 1204
+
+% 1211
+
+% Recommended: wordy but needing little thought; mark in blue (\begingroup\color{blue} ... \endgroup).
+
+% Homework: asks about details of the homework, to check that students did it themselves; mark in teal.
